@@ -15,7 +15,7 @@ Object.assign(EXERCISES, {
   'MO-ROD-001': {
     ...like('TI-ERO-007', {}), ...ROD, primary: ['Cuádriceps'], secondary: ['Isquiotibiales'], name: 'Movilidad de rodilla en flexo-extensión activa sentado', level: 'Principiante',
     tempo: { down: 1.5, pause: 0.5, up: 1.5 },
-    cfg: { free: { ...EXERCISES['TI-ERO-007'].cfg.free, ankleWeight: false } },
+    cfg: { free: { ...EXERCISES['TI-ERO-007'].cfg.free, ankleWeight: false }, items: EXERCISES['TI-ERO-007'].cfg.items },
     captions: {
       intro: 'Sentado en un banco o cajón, pies en el suelo',
       reps: [
@@ -93,7 +93,7 @@ Object.assign(EXERCISES, {
   'MO-ROD-006': {
     ...like('TI-ERO-007', {}), ...ROD, primary: ['Cuádriceps'], secondary: ['Isquiotibiales'], name: 'Deslizamiento tibiofemoral con banda', level: 'Intermedio',
     tempo: { down: 2, pause: 1, up: 2 },
-    cfg: { free: { ...EXERCISES['TI-ERO-007'].cfg.free, ankleWeight: false, kneeB: 100, kneeT: 30 } },
+    cfg: { free: { ...EXERCISES['TI-ERO-007'].cfg.free, ankleWeight: false, kneeB: 100, kneeT: 30, band: [0.09, 0.12, 0.22] }, items: EXERCISES['TI-ERO-007'].cfg.items },
     captions: {
       intro: 'Sentado, banda anclada detrás rodeando la parte alta de la tibia',
       reps: [

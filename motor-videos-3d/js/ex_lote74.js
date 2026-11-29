@@ -42,7 +42,7 @@ Object.assign(EXERCISES, {
   },
   'MO-TOB-002': {
     ...like('TI-MOV-008', {}), ...TOB, name: 'Movilidad de tobillo en apoyo de rodillas (ankle rocking)', level: 'Principiante',
-    cfg: { free: { ...EXERCISES['TI-MOV-008'].cfg.free, bandAnkle: undefined } },
+    cfg: { free: { ...EXERCISES['TI-MOV-008'].cfg.free, bandAnkle: undefined }, items: [{ kind: 'mat', z: 0.0, l: 1.4 }] },
     captions: {
       intro: 'Con una rodilla en el suelo y el otro pie delante',
       reps: [
