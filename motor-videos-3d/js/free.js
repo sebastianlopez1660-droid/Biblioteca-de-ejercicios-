@@ -906,6 +906,7 @@ function balance(sk, cfg, s) {
     }
   }
   if (B.board) load.dyn.board = { p: V3(0, sy - 0.0125, 0), q: qZ(tilt) };
+  if (B.bandAnkle) (load.fband = load.fband || []).push([V3(...B.bandAnkle.anchor), P['ankle_' + B.bandAnkle.side].clone().add(V3(0, 0.02, 0.02))]);
   return { P, load, pelvisPos, lean };
 }
 

@@ -40,6 +40,15 @@ Object.assign(EXERCISES, {
   },
   'CO-CES-008': {
     ...EXERCISES['CO-AFL-010'], ...CES, name: 'Sostén isométrico en suspensión (TRX plank)', level: 'Avanzado',
+    frame: { dist: 4.6, ty: 0.62, tz: 0.0, distLow: 4.2, tyLow: 0.55 }, views: { f34: { az: -55, el: 14 }, side: { az: -90, el: 6 }, front: { az: -20, el: 18 }, back34: { az: -140, el: 22 } }, orbit: { view: 'side', sweep: 160 },
+    cfg: (() => {
+      // plancha alta con los pies en las cinchas: el cuerpo queda casi horizontal
+      const k = { P: [0, 0.55, 0.0], rot: [85, 0, 0], nk: [-6, 0], L: [0.12, 0.49, -0.90, 40, 6], R: [-0.12, 0.49, -0.90, 40, -6], kL: [0, -1, 0.2], kR: [0, -1, 0.2],
+        hL: [0.24, 0.035, 0.50], hR: [-0.24, 0.035, 0.50], eL: [0.55, 0.1, -1], eR: [-0.55, 0.1, -1], pL: [0, -1, 0, -0.15, 0, 1], pR: [0, -1, 0, 0.15, 0, 1] };
+      return { hands: ['open', 'open'], free: { type: 'kfPose', alt: true, trx: true, bands: [{ anchor: [0.08, 2.50, -1.0], to: 'aL' }, { anchor: [-0.08, 2.50, -1.0], to: 'aR' }],
+        keys: [{ ...k, u: 0 }, { ...k, u: 1, P: [0, 0.56, 0.0] }] },
+        items: [{ kind: 'mat', z: 0.20, l: 1.2 }, { kind: 'trxAnchor', y: 2.50, z: -1.0 }] };
+    })(),
     captions: {
       intro: 'Pies en las cinchas de suspensión y apoyo de antebrazos o manos',
       reps: [
