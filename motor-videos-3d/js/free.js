@@ -1178,6 +1178,16 @@ function kfMirror(K) {
 function kfPose(sk, cfg, s) {
   const B = cfg.free, AH = sk.ANKLE_H;
   if (!B._norm) { B.keys = kfNorm(B.keys); if (B.up) B.up = kfNorm(B.up); if (B.repKeys) B.repKeys = B.repKeys.map(kfNorm); B._norm = true; }
+  if (!B._thumb && B.hold && !B._probe) {
+    // el pulgar va hacia el lado que deja la mano en línea con el antebrazo (si no, la mano queda al revés sobre la barra).
+    // Se decide una sola vez por ejercicio para que no cambie a mitad de la repetición.
+    B._probe = true; const sum = { L: 0, R: 0 };
+    for (const ks of [B.keys]) for (let i = 0; i <= 8; i++) {
+      const { P } = kfPose(sk, { ...cfg, _kind: 'probe', _t: (B.loop ?? 1) * i / 8, _rep: 0 }, i / 8);
+      for (const sd of ['L', 'R']) sum[sd] += rot(P['hand_' + sd].q, V3(0, -1, 0)).dot(P['wrist_' + sd].clone().sub(P['elbow_' + sd]).normalize());
+    }
+    B._thumb = { L: sum.L < -0.5 ? -1 : 1, R: sum.R < -0.5 ? -1 : 1 }; B._probe = false;
+  }
   const KEYS = (B.repKeys && cfg._kind === 'rep') ? B.repKeys[(cfg._rep ?? 0) % B.repKeys.length] : B.keys;
   let K;
   if (B.loop) K = kfAll(KEYS, ((cfg._t ?? 0) / B.loop) % 1);
@@ -1228,6 +1238,8 @@ function kfPose(sk, cfg, s) {
     if ((B.hold === 'bar' || B.hold === 'db' || B.hold === 'db1' || B.hold === 'grip' || B.hold === 'plate') && (!B.holdSides || B.holdSides.includes(sd))) {
       // W es el punto de agarre; el eje del implemento va en pp[3..5] (por defecto X)
       const ax = pp ? V3(pp[3], pp[4], pp[5]).normalize() : V3(1, 0, 0);
+      const mir = B.alt && ((cfg._rep ?? 0) % 2 === 1) && cfg._kind === 'rep';
+      if (B._thumb && B._thumb[mir ? (sd === 'L' ? 'R' : 'L') : sd] < 0) ax.negate();
       gripTo(sk, P, sd, W, ax, palm.normalize(), pole.normalize(), shift);
       grips[sd] = W.clone();
     } else armTo(sk, P, sd, W, pole.normalize(), palm.normalize(), fing.normalize(), shift);

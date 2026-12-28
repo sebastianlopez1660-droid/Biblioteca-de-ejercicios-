@@ -11,12 +11,12 @@ export const PULL = { family: 'free', sub: 'Tracciones', primary: ['Dorsal ancho
   phaseNames: { BAJADA: 'TIRÓN', SUBIDA: 'BAJADA', ARRIBA: 'INICIO' }, holdLabel: 'CONTRACCIÓN MÁXIMA', labelAll: true };
 export const HANG_FR = { frame: { dist: 5.2, ty: 1.55, tz: 0.0, distLow: 4.9, tyLow: 1.55 }, views: { f34: { az: -40, el: 6 }, side: { az: -85, el: 4 }, front: { az: -15, el: 4 }, back34: { az: 160, el: 10 } } };
 // dominadas: s = 0 colgado con brazos estirados, s = 1 barbilla sobre la barra
-export function hangKeys({ w = 0.30, palm = [0, 0, 1], elbow = [1, -0.4, 0], bar = 2.25 } = {}) {
+export function hangKeys({ w = 0.30, palm = [0, 0, 1], elbow = [1, -0.4, 0], elbowT = elbow, bar = 2.25, reach } = {}) {
   const lg = { lL: [18, 55, 25, 0], lR: [18, 55, 25, 0] };
   const pp = (sx) => [palm[0] * sx, palm[1], palm[2], 1, 0, 0];
   return [
-    { u: 0, P: [0, bar - 1.08, -0.02], rot: [3, 0, 0], sp: [-2, 0, 0], nk: [0, 0], ...lg, hL: [w, bar, 0], hR: [-w, bar, 0], eL: elbow, eR: [-elbow[0], elbow[1], elbow[2]], pL: pp(1), pR: pp(-1) },
-    { u: 1, P: [0, bar - 0.60, -0.10], rot: [-4, 0, 0], sp: [-8, 0, 0], nk: [-12, 0], ...lg, hL: [w, bar, 0], hR: [-w, bar, 0], eL: elbow, eR: [-elbow[0], elbow[1], elbow[2]], pL: pp(1), pR: pp(-1) },
+    { u: 0, P: [0, bar - (reach ?? 1.08), -0.02], rot: [3, 0, 0], sp: [-2, 0, 0], nk: [0, 0], ...lg, hL: [w, bar, 0], hR: [-w, bar, 0], eL: elbow, eR: [-elbow[0], elbow[1], elbow[2]], pL: pp(1), pR: pp(-1) },
+    { u: 1, P: [0, bar - 0.60, -0.10], rot: [-4, 0, 0], sp: [-8, 0, 0], nk: [-12, 0], ...lg, hL: [w, bar, 0], hR: [-w, bar, 0], eL: elbowT, eR: [-elbowT[0], elbowT[1], elbowT[2]], pL: pp(1), pR: pp(-1) },
   ];
 }
 
@@ -159,7 +159,7 @@ Object.assign(EXERCISES, {
   },
   'TS-TRA-001': {
     ...PULL, ...HANG_FR, name: 'Dominadas pronas (pull-up)', level: 'Avanzado',
-    cfg: { free: { type: 'kfPose', hold: 'grip', keys: hangKeys({ w: 0.31, palm: [0, 0, 1], elbow: [1, -0.3, 0.1] }) }, items: [{ kind: 'pullupBar', h: 2.25 }] },
+    cfg: { free: { type: 'kfPose', hold: 'grip', keys: hangKeys({ w: 0.36, palm: [0, 0, 1], elbow: [0.75, -0.4, 0.6], elbowT: [0.25, -1, 0.15], reach: 1.115 }) }, items: [{ kind: 'pullupBar', h: 2.25 }] },
     captions: {
       intro: 'Colgado de la barra con agarre prono algo más ancho que los hombros',
       reps: [
