@@ -59,9 +59,10 @@ Object.assign(EXERCISES, {
   },
   'TI-PAT-002': {
     ...PAT, name: 'Patada de glúteo en polea (cable kickback)', level: 'Intermedio',
+    views: { f34: { az: -68 }, front: { az: 104, el: 8, label: 'VISTA LATERAL' } }, orbit: { view: 'back34', sweep: 120 },
     frame: { dist: 4.8, ty: 0.95, tz: 0.12, distLow: 4.2, tyLow: 0.92 },
-    cfg: { free: { type: 'stand1', stance: 'L', leanB: 22, hands: 'grip', handX: 0.24, handY: 1.1, handZ: 0.48, flexB: 12, kneeB: 14, flexT: -32, kneeT: 8, plantB: 10, plantT: 20, cable: [0, 0.12, 0.54] },
-      items: [{ kind: 'cableColumn', z: 0.70, handY: 1.1, handZ: 0.48, pulleyY: 0.12 }] },
+    cfg: { free: { type: 'stand1', stance: 'L', leanB: 22, hands: 'grip', handX: 0.24, handY: 1.1, handZ: 0.48, flexB: 12, kneeB: 14, flexT: -32, kneeT: 8, plantB: 10, plantT: 20, cable: [-0.09, 0.16, 0.52], cuff: true },
+      items: [{ kind: 'cableColumn', colZ: 0.76, handY: 1.1, handZ: 0.48, pulleyX: -0.09, pulleyY: 0.16, pulleyZ: 0.565 }] },
     captions: {
       intro: 'Tobillera enganchada a la polea baja, frente a la columna y agarrado a ella',
       reps: [

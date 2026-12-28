@@ -374,12 +374,19 @@ export function kickFrame(o = {}) {
   return shadowAll(g);
 }
 export function cableColumn(o = {}) {
-  const g = new THREE.Group(); const fr = M.frame();
-  const col = box(0.42, 2.2, 0.26, fr); col.position.set(0, 1.1, o.z ?? 0.78); g.add(col);
-  const stack = box(0.26, 0.7, 0.05, M.iron()); stack.position.set(0, 0.45, (o.z ?? 0.78) - 0.15); g.add(stack);
-  const pul = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.015, 10, 24), M.steel()); pul.position.set(0, o.pulleyY ?? 0.12, (o.z ?? 0.78) - 0.16); pul.rotation.y = Math.PI / 2; g.add(pul);
+  // colZ desplaza la columna sin mover el grupo; `z` lo suma también el colocador de accesorios (free.js), no usarlo con handZ
+  const g = new THREE.Group(); const fr = M.frame(); const cz = o.colZ ?? o.z ?? 0.78;
+  const col = box(0.42, 2.2, 0.26, fr); col.position.set(0, 1.1, cz); g.add(col);
+  const stack = box(0.26, 0.7, 0.05, M.iron()); stack.position.set(0, o.pulleyZ ? 0.62 : 0.45, cz - 0.15); g.add(stack);
+  const px = o.pulleyX ?? 0, py = o.pulleyY ?? 0.12, pz = o.pulleyZ ?? cz - 0.16;
+  const pul = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.015, 10, 24), M.steel()); pul.position.set(px, py, pz); pul.rotation.y = Math.PI / 2; g.add(pul);
+  if (o.pulleyZ) { // soporte que une la polea a la columna
+    const len = cz - 0.13 - pz + 0.02;
+    for (const s of [1, -1]) { const k = box(0.012, 0.05, len, M.steel()); k.position.set(px + s * 0.026, py, pz + len / 2 - 0.02); g.add(k); }
+    const ax = cylX(0.012, 0.07, M.steel()); ax.position.set(px, py, pz); g.add(ax);
+  }
   const bar = cylX(0.017, 0.62, M.rubber()); bar.position.set(0, o.handY ?? 1.1, o.handZ ?? 0.55); g.add(bar);
-  for (const s of [1, -1]) { const a = box(0.03, 0.03, (o.z ?? 0.78) - (o.handZ ?? 0.55), fr); a.position.set(s * 0.30, o.handY ?? 1.1, ((o.z ?? 0.78) + (o.handZ ?? 0.55)) / 2); g.add(a); }
+  for (const s of [1, -1]) { const a = box(0.03, 0.03, cz - (o.handZ ?? 0.55), fr); a.position.set(s * 0.30, o.handY ?? 1.1, (cz + (o.handZ ?? 0.55)) / 2); g.add(a); }
   return shadowAll(g);
 }
 export function barre(o = {}) {

@@ -157,6 +157,20 @@ function kneeBand(P) {
   return [[L.o, L.f], [L.f, R.f], [R.f, R.o], [R.o, R.b], [R.b, L.b], [L.b, L.o]];
 }
 
+// la misma banda, por fuera de la piel de cada muslo (puentes): 4 tramos por muslo y 2 que cruzan
+function kneeBandOut(P) {
+  const pt = (sd, x, z) => P['thigh_' + sd].p.clone().add(rot(P['thigh_' + sd].q, V3(sxOf(sd) * x, -0.33, z)));
+  const arc = [[-0.005, 0.082], [0.058, 0.064], [0.084, 0.0], [0.058, -0.066], [-0.005, -0.084]];
+  const out = [], ends = {};
+  for (const sd of ['L', 'R']) {
+    const q = arc.map(([x, z]) => pt(sd, x, z));
+    for (let i = 0; i < 4; i++) out.push([q[i], q[i + 1]]);
+    ends[sd] = q;
+  }
+  out.push([ends.L[0], ends.R[0]], [ends.L[4], ends.R[4]]);
+  return out;
+}
+
 // ------------------------------------------------------------------ boca arriba: hip thrust, puentes y curl femoral
 // La espalda alta queda apoyada en un punto fijo (borde del banco o suelo) y el tronco gira alrededor de él.
 function supine(sk, cfg, s, cache) {
@@ -166,7 +180,8 @@ function supine(sk, cfg, s, cache) {
   const hipK = curlMode ? 1 : (B.split ? smooth(clamp(sv / B.split, 0, 1)) : sv);
   const curlK = curlMode ? sv : (B.split ? smooth(clamp((sv - B.split) / (1 - B.split), 0, 1)) : 0);
   const th = deg(lerp(B.thB, B.thT, hipK) + (B.thCurl ?? 0) * curlK);
-  const neckF = deg(lerp(B.neckB ?? 8, B.neckT ?? 12, hipK));
+  // neckAuto: el cuello compensa la inclinación del tronco para que la cabeza repose sobre la colchoneta
+  const neckF = B.neckAuto ? deg(4) - th * 1.04 : deg(lerp(B.neckB ?? 8, B.neckT ?? 12, hipK));
   const r = { pelvis: qX(th - Math.PI / 2), lumbar: qX(deg(B.lumbar ?? 0)), chest: qX(deg(B.chest ?? 0)), neck: qX(neckF), head: qX(neckF * 0.35) };
   const P0 = sk.trunk(V3(), r);
   const c = sk.chestPoint(P0, V3(...B.contact));
@@ -248,10 +263,11 @@ function supine(sk, cfg, s, cache) {
       const sx = sxOf(side);
       const A0 = V3(sx * (B.feetW ?? 0.13), fy, footZ);
       const H = P['hip_' + side];
-      const Kt = H.clone().add(rot(P.pelvis.q, V3(0, -0.15, 0.40)));
-      const At = Kt.clone().add(V3(0, -0.40, 0.08));
+      // arriba: cadera y rodilla a unos 90° (muslo vertical, espinilla horizontal)
+      const Kt = H.clone().add(V3(0, sk.LT * 0.985, -sk.LT * 0.10));
+      const At = Kt.clone().add(V3(0, -sk.LS * 0.12, sk.LS * 0.98));
       const A = A0.clone().lerp(At, smooth(m));
-      sk.leg(P, side, A, qY(sx * deg(8)).slerp(qX(deg(30)), smooth(m)), V3(sx * 0.06, 1, 0.35), 0);
+      sk.leg(P, side, A, qY(sx * deg(8)).slerp(qX(-deg(72)), smooth(m)), V3(sx * 0.06, 1, 0.1), 0);
     }
   }
   // brazos
@@ -291,7 +307,8 @@ function supine(sk, cfg, s, cache) {
       load.fband.push([oL, sL], [sL, fL], [fL, fR], [fR, sR], [sR, oR], [oL, uL], [uL, uR], [uR, oR]);
     } else load.fband.push([aL, sL], [sL, fL], [fL, fR], [fR, sR], [sR, aR]);
   }
-  if (B.kneeBand) load.fband.push(...kneeBand(P));
+  if (B.kneeBand) load.fband.push(...(B.neckAuto ? kneeBandOut(P) : kneeBand(P)));
+  if (B.kneeBall) load.dyn.ball2 = { p: P.knee_L.clone().add(P.knee_R).multiplyScalar(0.5).add(V3(0, -0.035, -0.05)), q: new THREE.Quaternion() };
   return { P, load, pelvisPos, lean: th };
 }
 
@@ -342,7 +359,7 @@ export function setupFree(scene, cfg, PR, cache = {}, p0 = null) {
   if (B && B.hold === 'db1') fp.dbs = [add(PR.dumbbell(B.dbK ?? 1.2))];
   if (B && B.arms === 'bar') { fp.bar = add(PR.barbell()); const fade = new Set(); fp.bar.traverse(o => { if (o.isMesh && Math.abs(o.position.x) > 0.6) fade.add(o.material); }); fp.fadeMats = [...fade]; }
   if (B && (B.arms === 'db' || B.db || B.kneeLoad || B.footLoad)) fp.dbs = [add(PR.dumbbell(B.db || B.kneeLoad || B.footLoad ? 1.0 : 1.3))];
-  if (B && B.ankleWeight) fp.ankleW = add(PR.ankleWeight());
+  if (B && (B.ankleWeight || B.cuff)) fp.ankleW = add(PR.ankleWeight());
   if (B && (B.type === 'legPressCalf' || B.type === 'legPress')) fp.sled = add(PR.legPressSled());
   if (B && B.slide) fp.sliders = [add(PR.slider()), add(PR.slider())];
   if (B && (B.carry || B.beltKb || B.handKb || B.carryOH || (B.carryFront && B.carryFront !== 'bag')) && B.carry !== 'both') fp.kb = add(PR.kettlebell());
@@ -403,7 +420,14 @@ function stand1(sk, cfg, s) {
   legByAngles(sk, P, wk, lerp(B.flexB, B.flexT, s), lerp(B.kneeB, B.kneeT, s), lerp(B.plantB ?? 10, B.plantT ?? 10, s), lerp(B.abdB ?? 0, B.abdT ?? B.abdB ?? 0, s));
   const load = { mass: 0, fband: [], dyn: {} };
   const ank = P['ankle_' + wk];
-  if (B.cable) load.fband.push([V3(...B.cable), ank.clone().add(V3(0, 0.02, 0))]);
+  if (B.cable) {
+    const c0 = V3(...B.cable);
+    if (B.cuff) { // tobillera: el cable se engancha a su cara delantera
+      const sh = P['shin_' + wk], cc = ank.clone().add(rot(sh.q, V3(0, 0.045, 0)));
+      load.dyn.ankleW = { p: cc, q: sh.q.clone() };
+      load.fband.push([c0, cc.clone().add(rot(sh.q, V3(0, 0, 0.05)))]);
+    } else load.fband.push([c0, ank.clone().add(V3(0, 0.02, 0))]);
+  }
   if (B.machine) {
     const piv = V3(sxOf(wk) * 0.30, B.machine.pivotY, B.machine.pivotZ);
     const foot = P['foot_' + wk];

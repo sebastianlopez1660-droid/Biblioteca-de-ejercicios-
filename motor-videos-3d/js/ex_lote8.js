@@ -13,7 +13,7 @@ export const PUE = {
   phaseNames: BRIDGE_NAMES, holdLabel: 'ARRIBA', views: SUP_VIEWS, labelAll: true,
   frame: { dist: 4.2, ty: 0.30, tz: 0.30, distLow: 3.6, tyLow: 0.30 },
 };
-export const BR = { type: 'supine', contact: [0, 1.36, -0.112], at: [0, 0.004, 0.0], thB: 1, thT: -26, neckB: 4, neckT: 12, arms: 'floor', kneeOut: 0.06, feetW: 0.13, toeOut: 6, footDz: 0.12 };
+export const BR = { type: 'supine', contact: [0, 1.36, -0.112], at: [0, 0.004, 0.0], thB: 1, thT: -26, neckAuto: true, arms: 'floor', kneeOut: 0.06, feetW: 0.13, toeOut: 6, footDz: 0.12 };
 export const MAT = [{ kind: 'mat', z: 0.32, l: 1.9 }];
 const ORB = ['Sube la cadera hasta alinear hombros, cadera y rodillas', 'Arriba: músculos que trabajan', 'Baja vértebra a vértebra'];
 
