@@ -89,9 +89,9 @@ Object.assign(EXERCISES, {
   },
   'TI-HIP-004': {
     ...HIP, name: 'Hip thrust con banda', level: 'Intermedio',
-    cfg: { free: { ...HT, hipBand: { z: 0.48 } }, items: HT_ITEMS },
+    cfg: { free: { ...HT, hipBand: { z: 0.48, feet: true } }, items: HT_ITEMS },
     captions: {
-      intro: 'Banda sobre la cadera, anclada al suelo a ambos lados',
+      intro: 'Banda sobre la cadera, pisada con los dos pies',
       reps: [
         ['Empuja con los talones contra la tensión de la banda'],
         ['La banda resiste más arriba: aprieta glúteos 1 s'],

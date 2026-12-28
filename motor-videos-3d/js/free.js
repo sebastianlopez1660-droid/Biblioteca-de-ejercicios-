@@ -283,7 +283,13 @@ function supine(sk, cfg, s, cache) {
     const Lp = (x, y, z) => pp.clone().add(rot(pq, V3(x, y, z)));
     const aL = V3(0.42, 0.03, B.hipBand.z), aR = V3(-0.42, 0.03, B.hipBand.z);
     const sL = Lp(0.17, -0.03, 0.06), sR = Lp(-0.17, -0.03, 0.06), fL = Lp(0.10, -0.03, 0.15), fR = Lp(-0.10, -0.03, 0.15);
-    load.fband.push([aL, sL], [sL, fL], [fL, fR], [fR, sR], [sR, aR]);
+    if (B.hipBand.feet) {
+      // banda pisada: baja por fuera de las caderas y pasa por debajo de los dos pies
+      const ft = (sd, x, y, z) => P['ankle_' + sd].clone().setY(0).add(rot(P['foot_' + sd] ? P['foot_' + sd].q.clone() : ID(), V3(x, 0, z)).setY(y));
+      const oL = ft('L', 0.052, 0.035, 0.05), oR = ft('R', -0.052, 0.035, 0.05), uL = ft('L', 0.040, 0.006, 0.05), uR = ft('R', -0.040, 0.006, 0.05);
+      sL.copy(Lp(0.178, 0.0, 0.07)); sR.copy(Lp(-0.178, 0.0, 0.07)); fL.copy(Lp(0.105, 0.03, 0.165)); fR.copy(Lp(-0.105, 0.03, 0.165));
+      load.fband.push([oL, sL], [sL, fL], [fL, fR], [fR, sR], [sR, oR], [oL, uL], [uL, uR], [uR, oR]);
+    } else load.fband.push([aL, sL], [sL, fL], [fL, fR], [fR, sR], [sR, aR]);
   }
   if (B.kneeBand) load.fband.push(...kneeBand(P));
   return { P, load, pelvisPos, lean: th };
