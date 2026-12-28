@@ -526,7 +526,7 @@ export function applyProps(props, load, cfg) {
     props.bar.quaternion.identity();
   }
   if (props.stick && load.stick) { props.stick.position.copy(load.stick.p); props.stick.quaternion.copy(load.stick.q); }
-  if (props.dbs && load.dbs) load.dbs.forEach((b, i) => { props.dbs[i].position.copy(b); if (load.dbq) props.dbs[i].quaternion.copy(load.dbq); });
+  if (props.dbs && load.dbs) load.dbs.forEach((b, i) => { props.dbs[i].position.copy(b); if (load.dbq) props.dbs[i].quaternion.copy(load.dbqs ? load.dbqs[i] : load.dbq); });
   if (props.trap && load.trap) props.trap.position.copy(load.trap.p);
   if (props.chains && load.bar) {
     // cadenas colgando de las mangas: la parte que sobra se amontona en el suelo

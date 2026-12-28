@@ -1178,7 +1178,8 @@ function kfMirror(K) {
 function kfPose(sk, cfg, s) {
   const B = cfg.free, AH = sk.ANKLE_H;
   if (!B._norm) { B.keys = kfNorm(B.keys); if (B.up) B.up = kfNorm(B.up); if (B.repKeys) B.repKeys = B.repKeys.map(kfNorm); B._norm = true; }
-  if (!B._thumb && B.hold && !B._probe) {
+  if (B.hold && !B._probe && (!B._thumb || (B.gripFix && !B._fixed))) {
+    B._fixed = true;
     // el pulgar va hacia el lado que deja la mano en línea con el antebrazo (si no, la mano queda al revés sobre la barra).
     // Se decide una sola vez por ejercicio para que no cambie a mitad de la repetición.
     B._probe = true; const sum = { L: 0, R: 0 };
@@ -1186,7 +1187,35 @@ function kfPose(sk, cfg, s) {
       const { P } = kfPose(sk, { ...cfg, _kind: 'probe', _t: (B.loop ?? 1) * i / 8, _rep: 0 }, i / 8);
       for (const sd of ['L', 'R']) sum[sd] += rot(P['hand_' + sd].q, V3(0, -1, 0)).dot(P['wrist_' + sd].clone().sub(P['elbow_' + sd]).normalize());
     }
-    B._thumb = { L: sum.L < -0.5 ? -1 : 1, R: sum.R < -0.5 ? -1 : 1 }; B._probe = false;
+    B._thumb = { L: sum.L < -0.5 ? -1 : 1, R: sum.R < -0.5 ? -1 : 1 }; 
+    if (B.thumb) B._thumb = B.thumb;
+    if (B.gripFix) {
+      // brazos que el ejercicio pide estirados: al enderezar la mano quedaban flexionados; se aleja el agarre (o se baja el cuerpo si la barra es fija)
+      const ang = (P, sd) => P['upperarm_' + sd].p.clone().sub(P['elbow_' + sd]).angleTo(P['wrist_' + sd].clone().sub(P['elbow_' + sd])) * 180 / Math.PI;
+      const pose = (K) => kfPose(sk, { ...cfg, free: { ...B, keys: [{ ...K, u: 0 }], up: null, repKeys: null, loop: 0, alt: false, _norm: true }, _kind: 'probe', _rep: 0 }, 0).P;
+      const goal = B.straight ?? 172, th = B._thumb;
+      const fixKeys = (keys) => keys.map((K) => {
+        B._thumb = { L: 1, R: 1 }; B.gripFix = false; const P0 = pose(K);
+        B._thumb = th; B.gripFix = true; const o = { ...K };
+        if (B.noReach) return o;
+        const want = (sd) => (B.reachKeys ? B.reachKeys.includes(K.u) : ang(P0, sd) > 150);
+        if (B.hang) {
+          if ((B.hangAll || Math.min(ang(pose(o), 'L'), ang(pose(o), 'R')) > 118) && ang(pose(o), 'L') < goal) for (let i = 0; i < 60; i++) { o.P = [o.P[0], o.P[1] - 0.004, o.P[2]]; const Q = pose(o); if (Math.min(ang(Q, 'L'), ang(Q, 'R')) >= goal) break; }
+        } else for (const sd of ['L', 'R']) {
+          if (!o['h' + sd] || !want(sd) || (B.holdSides && !B.holdSides.includes(sd))) continue;
+          for (let i = 0; i < 80; i++) {
+            const Q = pose(o), a = ang(Q, sd); if (a >= goal && a < 177.5) break;
+            const S = Q['upperarm_' + sd].p, h = V3(...o['h' + sd]), d = h.clone().sub(S).normalize().multiplyScalar(a >= 177.5 ? -0.003 : 0.004);
+            o['h' + sd] = [h.x + (B.reachX === false ? 0 : d.x), h.y + d.y, h.z + d.z];
+          }
+        }
+        return o;
+      });
+      B.keys = fixKeys(B.keys); if (B.up) B.up = fixKeys(B.up); if (B.repKeys) B.repKeys = B.repKeys.map(fixKeys);
+      B._probe = false;
+      return kfPose(sk, cfg, s);
+    }
+    B._probe = false;
   }
   const KEYS = (B.repKeys && cfg._kind === 'rep') ? B.repKeys[(cfg._rep ?? 0) % B.repKeys.length] : B.keys;
   let K;
@@ -1240,7 +1269,26 @@ function kfPose(sk, cfg, s) {
       const ax = pp ? V3(pp[3], pp[4], pp[5]).normalize() : V3(1, 0, 0);
       const mir = B.alt && ((cfg._rep ?? 0) % 2 === 1) && cfg._kind === 'rep';
       if (B._thumb && B._thumb[mir ? (sd === 'L' ? 'R' : 'L') : sd] < 0) ax.negate();
-      gripTo(sk, P, sd, W, ax, palm.normalize(), pole.normalize(), shift);
+      palm.normalize(); pole.normalize();
+      gripTo(sk, P, sd, W, ax, palm, pole, shift);
+      if (B.gripFix) {
+        // la mano gira alrededor del implemento hasta quedar en línea con el antebrazo (muñeca a menos de `wrist` grados)
+        const lim = deg(B.wrist ?? 25);
+        for (let it = 0; it < 4; it++) {
+          const fa = P['wrist_' + sd].clone().sub(P['elbow_' + sd]).normalize(), fp = fa.clone().addScaledVector(ax, -fa.dot(ax));
+          if (fp.length() < 0.3) break;
+          fp.normalize();
+          const cur = rot(P['hand_' + sd].q, V3(0, -1, 0));
+          const phi = Math.atan2(cur.clone().cross(fp).dot(ax), cur.dot(fp));
+          const turn = Math.sign(phi) * Math.max(0, Math.abs(phi) - lim) * Math.min(1, (fa.clone().addScaledVector(ax, -fa.dot(ax)).length() - 0.3) / 0.25);
+          if (Math.abs(turn) < 0.005) break;
+          palm.applyAxisAngle(ax, turn);
+          gripTo(sk, P, sd, W, ax, palm, pole, shift);
+        }
+        // si el punto pedido queda fuera del alcance, el implemento va donde realmente está la mano
+        const gl = V3(sd === 'R' ? 0.006 : -0.006, -0.098, 0);
+        W.copy(P['wrist_' + sd]).add(rot(P['hand_' + sd].q, gl));
+      }
       grips[sd] = W.clone();
     } else armTo(sk, P, sd, W, pole.normalize(), palm.normalize(), fing.normalize(), shift);
   }
@@ -1261,6 +1309,7 @@ function kfPose(sk, cfg, s) {
     const sides = B.holdSides || ['L', 'R'], s0 = sides[0];
     const ax = K['p' + s0] ? V3(K['p' + s0][3], K['p' + s0][4], K['p' + s0][5]).normalize() : V3(1, 0, 0);
     load.dbs = sides.map((sd) => grips[sd]).filter(Boolean); load.dbq = new THREE.Quaternion().setFromUnitVectors(V3(1, 0, 0), ax);
+    if (B.gripFix) load.dbqs = sides.map((sd) => { const q = K['p' + sd]; return new THREE.Quaternion().setFromUnitVectors(V3(1, 0, 0), q ? V3(q[3], q[4], q[5]).normalize() : V3(1, 0, 0)); });
   }
   const ptOf = (v) => {
     if (typeof v !== 'string') return V3(...v);

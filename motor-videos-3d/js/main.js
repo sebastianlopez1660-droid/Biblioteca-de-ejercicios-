@@ -103,6 +103,7 @@ import './ex_lote99.js';
 import './ex_lote100.js';
 import './ex_lote101.js';
 import './ex_lote102.js';
+import './ex_fix.js';
 import { EXERCISES, GROUPS, buildTimeline, stateAt, cameraAt, viewLabelAt, labelsAt } from './exercises.js';
 import { HACK_SLED } from './props.js';
 import { makeBackground, drawOverlay } from './overlay.js';
