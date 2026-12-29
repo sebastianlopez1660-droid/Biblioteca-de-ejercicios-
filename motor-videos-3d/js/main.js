@@ -104,6 +104,7 @@ import './ex_lote100.js';
 import './ex_lote101.js';
 import './ex_lote102.js';
 import './ex_fix.js';
+import './ex_fix2.js';
 import { EXERCISES, GROUPS, buildTimeline, stateAt, cameraAt, viewLabelAt, labelsAt } from './exercises.js';
 import { HACK_SLED } from './props.js';
 import { makeBackground, drawOverlay } from './overlay.js';
@@ -281,7 +282,7 @@ function profile(t) {
   T.total = (performance.now() - t0) / 3;
   return T;
 }
-window.ENGINE = { setup, render, profile, list: Object.keys(EXERCISES) };
+window.ENGINE = { rig, sk, THREE, setup, render, profile, list: Object.keys(EXERCISES) };
 await document.fonts.load('600 31px "Space Grotesk"');
 await document.fonts.load('400 15px "Inter"');
 await document.fonts.load('600 27px "Inter"');

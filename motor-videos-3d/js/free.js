@@ -464,7 +464,9 @@ function quadruped(sk, cfg, s) {
   if (B.db) {
     // mancuerna sujeta en el pliegue de la rodilla
     const K = P['knee_' + wk], th = P['thigh_' + wk];
-    load.dbs = [K.clone().add(rot(th.q, V3(0, 0.055, -0.07)))]; load.dbq = th.q.clone().multiply(qZ(Math.PI / 2)); load.mass = 8;
+    if (B.dbFold) { load.dbs = [K.clone().add(rot(th.q, V3(0, 0.072, -0.078)))]; load.dbq = th.q.clone(); }
+    else { load.dbs = [K.clone().add(rot(th.q, V3(0, 0.055, -0.07)))]; load.dbq = th.q.clone().multiply(qZ(Math.PI / 2)); }
+    load.mass = 8;
   }
   return { P, load, pelvisPos, lean: inc };
 }
@@ -976,12 +978,13 @@ function sideLying(sk, cfg, s) {
   // brazos: el de abajo estirado bajo la cabeza, el de arriba apoyado delante del pecho
   const head = rot(q, V3(0, 1, 0)), front = V3(0, 0, 1);
   const Sd = sk.shoulder(P, dn);
-  armTo(sk, P, dn, Sd.clone().add(head.clone().multiplyScalar(0.50)).setY(0.055), V3(0, -1, 0.2), V3(0, 0, 1), head.clone());
+  if (B.armFix) armTo(sk, P, dn, Sd.clone().add(head.clone().multiplyScalar(0.545)).add(V3(0, 0, 0.05)).setY(0.055), V3(0, 1, 0.6), V3(0, -1, 0), head.clone(), V3(-sd0 * 0.02, 0, 0));
+  else armTo(sk, P, dn, Sd.clone().add(head.clone().multiplyScalar(0.50)).setY(0.055), V3(0, -1, 0.2), V3(0, 0, 1), head.clone());
   const Su = sk.shoulder(P, up);
   const Wu = Su.clone().add(head.clone().multiplyScalar(-0.02)).add(V3(0, 0, 0.30)).setY(0.04);
   armTo(sk, P, up, Wu, V3(0, 0.3, 1), V3(0, -1, 0), head.clone());
   const load = { mass: 0, fband: [], dyn: {} };
-  if (B.kneeBand) load.fband.push(...kneeBand(P));
+  if (B.kneeBand) load.fband.push(...(B.armFix ? kneeBandOut(P) : kneeBand(P)));
   if (B.dbThigh) {
     const k = P['knee_' + up], h = P['hip_' + up];
     load.dbs = [k.clone().lerp(h, 0.40).add(V3(0, 0.075, 0))];
@@ -1238,7 +1241,7 @@ function kfPose(sk, cfg, s) {
     const f = K[sd]; if (!f) continue;
     const fq = qY(deg(f[4] ?? sx * 6)).multiply(qX(deg(f[3] ?? 0)));
     const pole = K['k' + sd] ? V3(...K['k' + sd]) : rot(fq, V3(sx * 0.08, 0, 1));
-    sk.leg(P, sd, V3(f[0], f[1], f[2] + zOff), fq, pole.normalize(), 0);
+    sk.leg(P, sd, V3(f[0], f[1], f[2] + zOff), fq, pole.normalize(), deg(f[5] ?? 0)); // f[5]: flexión de los dedos del pie
   }
   let armLoad = null;
   const grips = {};
@@ -1247,7 +1250,11 @@ function kfPose(sk, cfg, s) {
   for (const sd of (B.arms ? [] : ['L', 'R'])) {
     const sx = sxOf(sd), S = sk.shoulder(P, sd, shift || V3());
     let W, pole, palm, fing;
-    if (K['h' + sd]) {
+    if (K.armDir) {
+      // punto de agarre relativo al hombro (mundo): abducción con radio fijo
+      const h = K.armDir; W = S.clone().add(V3(sx * h[0], h[1], h[2]));
+      pole = V3(...K['e' + sd]);
+    } else if (K['h' + sd]) {
       const h = K['h' + sd]; W = V3(h[0], h[1], h[2] + zOff);
       pole = K['e' + sd] ? V3(...K['e' + sd]) : V3(sx * 0.6, -0.4, -0.6);
     } else {

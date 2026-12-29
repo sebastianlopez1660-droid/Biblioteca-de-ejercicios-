@@ -339,11 +339,11 @@ export function arms(sk, cfg, P, s) {
     load.mass = 20; load.massPos = load.dbs[0].clone().add(load.dbs[1]).multiplyScalar(0.5);
   } else if (mode === 'swing2' || mode === 'swing1') {
     const at = cfg._armTop ?? 0;
-    const a = deg(lerp(lerp(14, 86, at), -36, s));
+    const a = deg(lerp(lerp(cfg.swingRest ?? 14, 86, at), cfg.swingBack ?? -36, s));
     const d = V3(0, -Math.cos(a), Math.sin(a));
     const one = mode === 'swing1';
     const mid = S.L.clone().add(S.R).multiplyScalar(0.5);
-    const Hc = mid.clone().add(d.clone().multiplyScalar(one ? 0.603 : 0.615));
+    const Hc = mid.clone().add(d.clone().multiplyScalar((one ? 0.603 : 0.615) - (cfg.holdSlack ?? 0)));
     const kbQ = basisQuat(d.clone().negate(), V3(1, 0, 0).cross(d.clone().negate()));
     load.kb = { p: Hc.clone().add(d.clone().multiplyScalar(0.066)), q: kbQ };
     load.mass = 16; load.massPos = Hc.clone().add(d.clone().multiplyScalar(0.19));
@@ -356,7 +356,7 @@ export function arms(sk, cfg, P, s) {
       }
       const B = Hc.clone().add(V3(one ? 0 : sx * 0.034, 0, 0));
       const g = handGrip(side, B, V3(-sx, 0, 0), V3(1, 0, 0).cross(d));
-      const pole = V3(sx * 0.4, 0, 0).add(V3(0, d.z, -d.y).multiplyScalar(-1));
+      const pole = V3(sx * (cfg.holdSlack ? 3 : 0.4), 0, 0).add(V3(0, d.z, -d.y).multiplyScalar(-1));
       sk.armIK(P, side, S[side], g.wrist, pole, V3(-sx, 0, 0), g.q);
     }
   } else if (mode === 'stick') {
@@ -381,9 +381,9 @@ export function arms(sk, cfg, P, s) {
   } else if (mode === 'hang') {
     // carga colgando de los brazos extendidos: barra, barra hexagonal, mancuernas a los lados o kettlebell en una mano
     const hold = cfg.hold;
-    const Rr = sk.LUA + sk.LFA - 0.012 + 0.098;
+    const Rr = sk.LUA + sk.LFA - 0.012 + 0.098 - (cfg.holdSlack ?? 0);
     const gx = cfg.gripX ?? 0.24;
-    const zMid = (cfg.midfootZ ?? 0) + (cfg.holdDz ?? 0.02);
+    const zMid = (cfg.midfootZ ?? 0) + (cfg.holdDz ?? 0.02) + (cfg.holdFwd ?? 0) * (1 - smooth(s));
     const legFront = (y) => {
       let zf = -9;
       for (const s2 of ['L', 'R']) {
@@ -419,7 +419,7 @@ export function arms(sk, cfg, P, s) {
       const pron = hold === 'bar' || hold === 'kb1' || hold === 'kb2';
       const axis = pron ? V3(-sx, 0, 0) : V3(0, 0, 1);
       const g = handGrip(side, pts[side], axis, pron ? V3(0, 0.1, -1) : V3(-sx, 0, 0));
-      sk.armIK(P, side, S[side], g.wrist, V3(sx * 0.25, 0.1, -1), axis, g.q);
+      sk.armIK(P, side, S[side], g.wrist, cfg.holdSlack ? V3(sx, 0, 0.1) : V3(sx * 0.25, 0.1, -1), axis, g.q);
     }
     if (hold === 'bar' || hold === 'trap') {
       const c = pts.L.clone().add(pts.R).multiplyScalar(0.5);

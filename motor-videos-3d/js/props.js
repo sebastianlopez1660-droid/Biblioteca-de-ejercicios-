@@ -45,6 +45,11 @@ export function kettlebell() {
 export function barbell(opts = {}) {
   const g = new THREE.Group();
   const steel = M.steel(), steelS = M.steel(), dark = M.steelDark(), rub = M.rubber(), rim = M.rubberRim();
+  if (opts.short) { // barra corta de polea
+    g.add(cylX(0.0145, 2 * opts.short, steel));
+    for (const x of [1, -1]) { const e = cylX(0.021, 0.02, dark); e.position.x = x * opts.short; g.add(e); }
+    return shadowAll(g);
+  }
   const half = opts.half ?? 1.10;
   g.add(cylX(0.0145, 1.31, steel));
   for (const s of [1, -1]) {
