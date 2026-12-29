@@ -9,10 +9,10 @@ V=[('39-press-militar-corto','TS-VER-001','Press militar sin\narquear la espalda
 ('40-dominadas-corto','TS-TRA-001','Dominadas\nsin balanceo',['Empieza bajando las escápulas','Lleva el pecho hacia la barra','Baja en 2 s, brazos estirados'],C,2),
 ('33-sentadilla-sumo-corto','TI-SEN-006','Sentadilla sumo:\nglúteo y aductor',['Pies anchos, puntas afuera','Rodillas hacia las puntas','Tronco erguido, core activo'],C,2),
 ('34-remo-con-mancuerna-corto','TS-TRA-006','Remo a una mano:\nespalda fuerte',['Espalda recta y firme','Lleva el codo a la cadera','El tronco no gira'],C,0),
-('35-zancada-lateral-corto','TI-ZAN-003','Zancada lateral:\npierna y aductor',['Paso amplio al lado','Lleva la cadera hacia atrás','Empuja con el talón'],C,1),
+('35-zancada-lateral-corto','TI-ZAN-003','Zancada lateral:\npierna y aductor',['Paso amplio al lado','Lleva la cadera hacia atrás','Empuja con el talón'],C,0),
 ('36-press-de-banca-con-mancuernas-corto','TS-EMP-006','Press de banca\ncon mancuernas',['Escápulas juntas en el banco','Codos a 45-60° del cuerpo','Pies firmes en el suelo'],C,2),
 ('37-sentadilla-en-pared-corto','TI-SEN-012','Aguanta: sentadilla\nen la pared',['Muslos paralelos al suelo','Espalda pegada a la pared','Respira, no apoyes las manos'],C,0),
-('38-crunch-inverso-corto','CO-FLE-009','Crunch inverso\nsin impulso',['Lleva las rodillas al pecho','Despega la cadera del suelo','Baja lento y con control'],C,1)]
+('38-crunch-inverso-corto','CO-FLE-009','Crunch inverso\nsin impulso',['Lleva las rodillas al pecho','Despega la cadera del suelo','Baja lento y con control'],C,2)]
 VY=560;VH=608
 def base(out,hook,cl):
     im=Image.new('RGB',(1080,1920),'#1a2122');d=ImageDraw.Draw(im)
