@@ -107,3 +107,70 @@ fix('CO-CFU-010', { frame: { ...EXERCISES['TI-BIS-004'].frame } }, {}, { swingRe
   const L0 = [...a.L], L1 = [...b.L]; while (L0.length < 5) L0.push(0);
   const m = (u, P, rx, hz, t) => ({ ...structuredClone(a), u, P, rot: [rx, 0, 0], sp: mid(a.sp, b.sp || [0, 0, 0], u), nk: [-4, 0], L: [mid(L0, L1, t)[0], ...mid(L0, L1, t).slice(1, 5)], R: [-mid(L0, L1, t)[0], ...mid(L0, L1, t).slice(1, 4), -mid(L0, L1, t)[4]], hL: [0.165, 0.035, hz], hR: [-0.165, 0.035, hz] });
   K.splice(1, 0, m(0.35, [0, 0.94, 0.17], 127, 0.62, 0.35), m(0.65, [0, 0.80, 0.50], 111, 0.98, 0.7), m(0.84, [0, 0.64, 0.68], 94, 1.14, 0.9)); }
+
+// Movilidad y rehabilitación (29 dic 2026): rodillas, manos y empeines apoyados en la colchoneta, sin flotar ni atravesarla
+{ const KY = 0.072, AY = 0.045, LT = 0.44, LS = 0.429;
+  const hipY = (z, kx, kz) => KY + Math.sqrt(LT * LT - (kx - 0.09) ** 2 - (z - kz) ** 2);
+  // clave en cuadrupedia: la rodilla queda fija en (±kx, kz) y la altura de la cadera sale de la longitud del muslo
+  const quad = (k, { z = k.P[2], kx = 0.09, kz = -0.05, ax = kx, rot = [k.rot[0] - 6, k.rot[1], k.rot[2]], yaw = 0 } = {}) => {
+    const { lL, lR, ...r } = k;
+    return { ...r, P: [0, hipY(z, kx, kz), z], rot, nk: k.nk,
+      L: [ax, AY, kz - LS, 168, yaw], R: [-ax, AY, kz - LS, 168, -yaw], kL: [(kx - 0.09) * 4, -1, 0.6], kR: [-(kx - 0.09) * 4, -1, 0.6] }; };
+  const keysOf = (c) => structuredClone(EXERCISES[c].cfg.free.keys);
+  const kfMid = (a, b) => { const o = { u: 0.5, ease: 'lin' }; for (const k of Object.keys(b)) if (Array.isArray(b[k])) o[k] = b[k].map((v, j) => (v + ((a[k] ?? b[k])[j] ?? v)) / 2); return o; };
+  // recorrido largo: claves intermedias para que la rodilla no se mueva
+  const path = (a, b, o, n = 8) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n, f = u * u * (3 - 2 * u), m = (x, y) => x.map((v, j) => v + ((y[j] ?? v) - v) * f), q = {};
+    for (const k of Object.keys(a)) q[k] = Array.isArray(a[k]) ? m(a[k], b[k] ?? a[k]) : a[k];
+    return { ...quad(q, { ...o, z: q.P[2], rot: q.rot }), u, ease: 'lin' }; });
+  // Bird dog y elevación de brazo o de pierna
+  for (const c of ['CO-AFL-007', 'PR-LUM-002', 'PR-EST-012', 'CO-CES-009']) fix(c, {}, { keys: keysOf('CO-ARO-005') });
+  // Cuadrupedia con las rodillas quietas
+  const RX = { 'TS-ESC-007': [79, 88], 'MO-ESC-001': [79, 88], 'MO-COL-002': [95, 65], 'PR-LUM-006': [95, 65], 'MO-COL-005': [95, 80, 64] };
+  for (const c of ['TS-ESC-007', 'TS-ESC-011', 'MO-ESC-001', 'PR-LUM-007', 'MO-COL-002', 'MO-COL-005', 'PR-LUM-006']) fix(c, {}, { keys: keysOf(c).map((k, i) => quad(k, { z: -0.05, rot: [RX[c]?.[i] ?? 84, 0, k.rot[2]] })) });
+  for (const c of ['TS-MHO-005', 'MO-COL-001', 'MO-HOM-009']) fix(c, {}, { keys: keysOf(c).map((k) => quad(k.u ? { ...k, hL: [-0.40, 0.05, 0.36], pL: [0, -1, 0, -1, 0, 0.3] } : { ...k, sp: [0, 0, 0] }, { rot: k.u ? [103, -6, 0] : [84, 0, 0] })) });
+  for (const c of ['TS-MHO-005', 'MO-COL-001', 'MO-HOM-009']) { const K = EXERCISES[c].cfg.free.keys, m = kfMid(K[0], K[1]); m.hL = [-0.02, 0.14, 0.40]; m.pL = [0, -1, 0, -0.5, 0, 0.8]; K.splice(1, 0, m); }
+  // Balanceos sobre las muñecas
+  for (const c of ['MO-MUN-005', 'MO-MUN-009', 'MO-MUN-010']) { const [a, b] = keysOf(c), hy = a.hL[1], hz = c === 'MO-MUN-010' ? 0.50 : 0.46;
+    for (const k of [a, b]) { k.hL = [0.17, hy, hz]; k.hR = [-0.17, hy, hz]; k.nk = [-3, 0]; }
+    fix(c, {}, { keys: path({ ...a, P: [0, 0, -0.07], rot: [c === 'MO-MUN-009' ? 81 : 84, 0, 0] }, { ...b, P: [0, 0, 0.07], rot: [c === 'MO-MUN-009' ? 81 : 83, 0, 0] }) }); }
+  // Cadera a los talones y postura del niño
+  for (const [c, z, rx, sp, hz] of [['MO-ROD-002', -0.34, 74, 6, 0.44], ['MO-COL-007', -0.42, 82, 14, 0.48], ['MO-HOM-004', -0.42, 84, 4, 0.50]]) { const [a, b] = keysOf(c);
+    for (const k of [a, b]) { k.hL = [0.17, 0.035, hz]; k.hR = [-0.17, 0.035, hz]; }
+    fix(c, {}, { keys: path({ ...a, P: [0, 0, -0.05], rot: [84, 0, 0], sp: [0, 0, 0], nk: [-3, 0] }, { ...b, P: [0, 0, z], rot: [rx, 0, 0], sp: [sp, 0, 0], nk: [0, 0] }, { kx: 0.15, ax: 0.10 }) }); }
+  // Rana: rodillas separadas y fijas
+  for (const c of ['MO-CAD-005', 'PR-ADU-011']) { const [a, b] = keysOf(c);
+    fix(c, {}, { keys: path({ ...a, P: [0, 0, 0.05], rot: [74, 0, 0], nk: [-3, 0] }, { ...b, P: [0, 0, -0.12], rot: [70, 0, 0], nk: [-3, 0] }, { kx: 0.40, kz: 0.03, ax: 0.42 }) }); }
+  // Esfinge: antebrazos y empeines sobre la colchoneta
+  for (const c of ['MO-COL-010', 'PR-LUM-005']) fix(c, {}, { keys: keysOf(c).map((k) => ({ ...k, lL: [k.u ? -2 : 2, 2, 76, 0], lR: [k.u ? -2 : 2, 2, 76, 0], eL: k.u ? [0.25, -1, -0.6] : [1, 1.2, -0.3], eR: k.u ? [-0.25, -1, -0.6] : [-1, 1.2, -0.3], sp: k.sp ? [-31, 0, 0] : [0, 0, 0], hL: [k.u ? 0.19 : 0.16, 0.035, k.u ? 0.645 : 0.58], hR: [k.u ? -0.19 : -0.16, 0.035, k.u ? 0.645 : 0.58] })) });
+}
+// Báscula pélvica: la espalda alta, la cabeza y los pies no se mueven; solo bascula la pelvis
+for (const c of ['PR-PUB-004', 'PR-LUM-001']) { const [a, b] = structuredClone(EXERCISES[c].cfg.free.keys), ft = { L: [0.12, 0.08, 0.50, 0, 5], R: [-0.12, 0.08, 0.50, 0, -5], kL: [0.1, 1, 0.3], kR: [-0.1, 1, 0.3] };
+  for (const k of [a, b]) { delete k.lL; delete k.lR; Object.assign(k, ft); }
+  fix(c, {}, { keys: [{ ...a, P: [0, 0.124, 0], rot: [-84, 0, 0], sp: [-6, 0, 0] }, { ...b, P: [0, 0.137, 0], rot: [-95, 0, 0], sp: [5, 0, 0] }] }); }
+// Turkish get-up: la pierna estirada sigue apoyada mientras sube el tronco
+fix('CO-CFU-003', {}, { keys: structuredClone(EXERCISES['CO-CFU-003'].cfg.free.keys).map(({ lL, ...k }, i) => ({ ...k, sp: k.sp ?? [0, 0, 0], P: [0, k.P[1] + 0.012, k.P[2]], hL: [[0.42, 0.04, -0.05], [0.36, 0.04, -0.14], [0.25, 0.04, -0.24]][i], L: [0.24, 0.088, 0.885, -72, 8], kL: [0.1, 1, 0.1] })) });
+// Extensión inversa: banco más alto para que las piernas cuelguen sin tocar el suelo
+for (const c of ['CO-EXT-009', 'CO-EXT-010']) { const up = 0.22;
+  fix(c, {}, { keys: structuredClone(EXERCISES[c].cfg.free.keys).map((k) => { for (const s of ['P', 'hL', 'hR']) k[s] = [k[s][0], k[s][1] + up, k[s][2]]; k.nk = [-3, 0]; for (const s of ['lL', 'lR']) if (k[s][0] > 40) k[s] = [43, 4, 20, 0]; return k; }) }, { items: EXERCISES[c].cfg.items.map((i) => ({ ...i, h: i.h + up, z: i.z + 0.40 })) }); }
+// Sentadilla en rampa: la pierna libre va extendida por delante de la tabla
+for (const c of ['PR-TRO-004', 'PR-TRO-016']) fix(c, {}, { keys: structuredClone(EXERCISES[c].cfg.free.keys).map((k) => ({ ...k, lR: k.u ? [84, 14, 5, 2] : [32, 10, 5, 2] })) });
+// 90/90: los pies descansan sobre la colchoneta
+for (const c of ['TI-MOV-001', 'MO-CAD-001']) fix(c, {}, { keys: structuredClone(EXERCISES[c].cfg.free.keys).map((k) => { for (const s of ['L', 'R']) { k[s][1] = 0.082; k[s][3] = 0; } return k; }) });
+
+// Movimiento continuo: antes el tronco o los brazos saltaban de golpe al empezar y terminar la repetición (29 dic 2026)
+for (const c of ['TS-TRA-008', 'TS-TRA-012', 'TS-HOR-008', 'TS-ESP-003', 'TS-ESP-008', 'TS-TPZ-013', 'TS-MRO-001', 'TS-MRO-006', 'TS-ESC-006', 'TS-MHO-003', 'TS-MHO-009', 'TS-MHO-010', 'TS-MHO-012', 'TS-PRV-002', 'TS-PRV-004', 'TS-PRV-011', 'CO-AIN-003', 'CO-AIN-007', 'CO-AIN-008', 'CO-FLE-007', 'CO-FLE-009', 'CO-CFU-002', 'CO-CFU-007', 'CO-CDI-002', 'CO-CDI-003', 'CO-CDI-004', 'CO-CDI-007', 'CO-CDI-009', 'CO-CDI-010', 'MO-HOM-001', 'MO-HOM-008', 'MO-HOM-010', 'MO-DIN-002', 'MO-DIN-010', 'MO-ACT-006', 'MO-PAS-003', 'MO-PAS-005', 'MO-PAS-006', 'MO-PAS-009', 'PR-MRO-001', 'PR-MRO-002', 'PR-MRO-004', 'PR-MRO-006', 'PR-MRO-007', 'PR-MRO-015', 'TI-MOV-009', 'MO-ROD-008']) { const F = EXERCISES[c].cfg.free; fix(c, {}, { cont: true, keys: structuredClone(F.keys), ...(F.up ? { up: structuredClone(F.up) } : {}) }); }
+// Remos sentados con banda: talones sobre la colchoneta
+for (const c of ['TS-TRA-012', 'TS-ESC-006']) fix(c, {}, { keys: structuredClone(EXERCISES[c].cfg.free.keys).map((k) => { const h = k.u ? 90 : 102; return { ...k, lL: [h, 6, 10, 0], lR: [h, 6, 10, 0] }; }) });
+// Plancha lateral: el antebrazo se apoya en la colchoneta y no se hunde
+for (const [c, d] of [['CO-AIN-003', [0.022, 0.022]], ['CO-AIN-008', [0.022, 0.085]]]) fix(c, {}, { keys: structuredClone(EXERCISES[c].cfg.free.keys).map((k, i) => ({ ...k, P: [k.P[0], k.P[1] + d[i], k.P[2]] })) });
+// Burpee: las rodillas no atraviesan la colchoneta al llevar los pies atrás
+for (const k of EXERCISES['CO-CDI-002'].cfg.free.keys) if (k.u === 1) k.arc = 0.12;
+for (const k of EXERCISES['CO-CDI-009'].cfg.free.keys) if (k.u === 1) k.arc = 0.12;
+if (EXERCISES['CO-CDI-002'].cfg.free.up?.[1]) EXERCISES['CO-CDI-002'].cfg.free.up[1].arc = 0.12;
+// Salto a cajón a una pierna: al pasar la pierna libre de ángulos a apoyo no se mezclan las dos formas (daba un destello de dos fotogramas)
+{ const F = structuredClone(EXERCISES['TI-PLI-010'].cfg.free), U = F.up, i = U.findIndex((k) => k.u === 0.34), j = U.findIndex((k) => k.u === 0.92);
+  U.splice(j + 1, 0, { ...U[j], u: 0.9201, free: 'R', R: [0, 5, 2, 2] }); U.splice(i, 0, { ...U[i], u: 0.3399, free: 'R', R: [0, 6, 2, 4] });
+  for (const k of U) if (k.u === 0.34 || k.u === 0.92) k.px = 0.09;
+  fix('TI-PLI-010', {}, { up: U }); }
+// Banda anclada en pared: pared estrecha para que no tape al maniquí en la vista frontal
+for (const c of ['TS-MHO-009', 'MO-HOM-001', 'MO-PAS-006', 'PR-MRO-006']) fix(c, {}, {}, { items: [{ kind: 'wall', flip: true, x: 0.27, z: 1.06, w: 0.42, h: 2.2 }] });

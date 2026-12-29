@@ -1157,6 +1157,11 @@ function kfAll(keys, u) {
         else if (typeof va === 'number') o[k] = lerp(va, vb, f);
         else o[k] = f < 0.5 ? va : vb;
       }
+      // brazo definido por ángulos en una clave y por la muñeca en la otra: se mezcla alrededor del hombro
+      if (a.cont) for (const sd of ['L', 'R']) {
+        const [A, H, g2] = a['a' + sd] && !a['h' + sd] && b['h' + sd] ? [a, b, f] : b['a' + sd] && !b['h' + sd] && a['h' + sd] ? [b, a, 1 - f] : [];
+        if (A) { o['m' + sd] = { a: A['a' + sd], h: H['h' + sd], e: H['e' + sd] || [sxOf(sd) * 0.6, -0.4, -0.6], f: g2 }; delete o['h' + sd]; delete o['e' + sd]; }
+      }
       return o;
     }
   }
@@ -1164,6 +1169,28 @@ function kfAll(keys, u) {
 const kfNorm = (keys) => keys.map((k, i) => { if (!i) return k; const prev = { ...keys[i - 1] }; delete prev.ease; delete prev.arc; return k; }).reduce((acc, k, i) => {
   if (!i) { acc.push(k); return acc; }
   const prev = { ...acc[i - 1] }; delete prev.ease; delete prev.arc; acc.push({ ...prev, ...k }); return acc; }, []);
+// Con `cont`: movimiento continuo aunque una clave no defina el tronco o cambie la forma de definir el brazo
+// (ángulos `a` en una clave y muñeca `h` en la otra). Sin esto, el valor de la otra clave se aplicaba de golpe.
+function kfCont(keys) {
+  const zero = { sp: [0, 0, 0], nk: [0, 0], shr: 0, shz: 0 }, out = [];
+  const pole = { eL: [0.6, -0.4, -0.6], eR: [-0.6, -0.4, -0.6] };
+  keys.forEach((k, i) => {
+    const own = { ...k };
+    if (!i) {
+      for (const f of Object.keys(zero)) if (own[f] == null && keys.some((q) => q[f] != null)) own[f] = zero[f];
+      for (const sd of ['L', 'R']) {
+        if (own['h' + sd] && !own['e' + sd] && keys.some((q) => q['e' + sd])) own['e' + sd] = pole['e' + sd];
+        if (own[sd] && !own['k' + sd] && keys.some((q) => q['k' + sd])) { const y = deg(own[sd][4] ?? sxOf(sd) * 6); own['k' + sd] = [Math.sin(y) + sxOf(sd) * 0.08, 0, Math.cos(y)]; }
+      }
+      out.push(own); return;
+    }
+    const prev = { ...out[i - 1] }; delete prev.ease; delete prev.arc;
+    for (const sd of ['L', 'R']) { if (k['h' + sd]) delete prev['a' + sd]; else if (k['a' + sd]) { delete prev['h' + sd]; delete prev['e' + sd]; } }
+    out.push({ ...prev, ...own });
+  });
+  for (const o of out) o.cont = 1;
+  return out;
+}
 function kfMirror(K) {
   const o = { ...K };
   const nx = (a) => a && a.map((v, j) => (j === 0 ? -v : v));
@@ -1172,6 +1199,7 @@ function kfMirror(K) {
     const conv = (v) => { if (!v) return v; if (a === 'lL' || a === 'aL') return v; if (a === 'pL') return v.map((x, j) => (j === 0 || j === 3 ? -x : x)); if (a === 'L') return v.map((x, j) => (j === 0 || j === 4 ? -x : x)); return nx(v); };
     o[a] = conv(vb); o[b] = conv(va);
   }
+  const mm = (m) => m && { ...m, h: nx(m.h), e: nx(m.e) }; if (K.mL || K.mR) { o.mL = mm(K.mR); o.mR = mm(K.mL); }
   if (K.P) o.P = nx(K.P);
   if (K.rot) o.rot = [K.rot[0], -K.rot[1], -K.rot[2]];
   if (K.sp) o.sp = [K.sp[0], -K.sp[1], -K.sp[2]];
@@ -1231,7 +1259,7 @@ function toesFlat(sk, K0, P0, r, pp, y0, zOff, yaw, shift) {
 
 function kfPose(sk, cfg, s) {
   const B = cfg.free, AH = sk.ANKLE_H;
-  if (!B._norm) { B.keys = kfNorm(B.keys); if (B.up) B.up = kfNorm(B.up); if (B.repKeys) B.repKeys = B.repKeys.map(kfNorm); B._norm = true; }
+  if (!B._norm) { const nrm = B.cont ? kfCont : kfNorm; B.keys = nrm(B.keys); if (B.up) B.up = nrm(B.up); if (B.repKeys) B.repKeys = B.repKeys.map(nrm); B._norm = true; }
   if (B.hold && !B._probe && (!B._thumb || (B.gripFix && !B._fixed))) {
     B._fixed = true;
     // el pulgar va hacia el lado que deja la mano en línea con el antebrazo (si no, la mano queda al revés sobre la barra).
@@ -1312,7 +1340,7 @@ function kfPose(sk, cfg, s) {
       const h = K['h' + sd]; W = V3(h[0], h[1], h[2] + zOff);
       pole = K['e' + sd] ? V3(...K['e' + sd]) : V3(sx * 0.6, -0.4, -0.6);
     } else {
-      const a = K['a' + sd] || [0, 8, 10];
+      const M = K['m' + sd], a = M ? M.a : K['a' + sd] || [0, 8, 10];
       const cq = P.chest.q;
       const d1 = rot(cq, rot(qZ(sx * deg(a[1])).multiply(qX(-deg(a[0]))), V3(0, -1, 0)));
       const bendAx = rot(cq, rot(qZ(sx * deg(a[1])).multiply(qX(-deg(a[0]))), V3(1, 0, 0)));
@@ -1321,6 +1349,11 @@ function kfPose(sk, cfg, s) {
       W = S.clone().add(d1.clone().multiplyScalar(sk.LUA * 0.999)).add(d2.clone().multiplyScalar(sk.LFA * 0.999 + gOff));
       pole = d1.clone().sub(d2).normalize();
       if (pole.lengthSq() < 1e-4) pole = rot(cq, V3(0, 0, -1));
+      if (M) {
+        const v0 = W.clone().sub(S), v1 = V3(M.h[0], M.h[1], M.h[2] + zOff).sub(S), r0 = v0.length(), r1 = v1.length(); v0.normalize(); v1.normalize();
+        W = S.clone().add(v0.applyQuaternion(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(v0.clone(), v1), M.f)).multiplyScalar(lerp(r0, r1, M.f)));
+        pole.multiplyScalar(1 - M.f).addScaledVector(V3(...M.e).normalize(), M.f); if (pole.lengthSq() < 1e-3) pole = V3(...M.e); pole.normalize();
+      }
     }
     const pp = K['p' + sd];
     palm = pp ? V3(pp[0], pp[1], pp[2]) : V3(-sx, 0, 0);
