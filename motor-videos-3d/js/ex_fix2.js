@@ -66,3 +66,30 @@ fix('TI-PAT-003', { frame: { dist: 4.9, ty: 0.60, tz: 0.05, distLow: 4.8, tyLow:
 // Elevación de piernas: espalda y cabeza apoyadas todo el tiempo y encuadre que no tapa el título
 { const d = EXERCISES['CO-FLE-008'], [a] = d.cfg.free.keys, arms = { aL: [-3, 14, 4], aR: [-3, 14, 4] };
   fix('CO-FLE-008', { frame: { dist: 5.0, ty: 0.50, tz: 0.0, distLow: 5.0, tyLow: 0.50 } }, { keys: [{ ...a, ...arms }, { ...a, ...arms, u: 1, lL: [88, 4, 30, 0], lR: [88, 4, 30, 0] }] }); }
+
+// Planchas, flexiones y apoyos de rodilla (29 dic 2026, segunda tanda): dedos del pie planos sobre la superficie en vez de atravesarla
+for (const c of ['TS-EMP-001', 'TS-EMP-004', 'TS-PEC-007', 'TS-ESC-001', 'TS-ESC-005', 'TS-ESC-009', 'TS-ESC-010', 'TS-ESC-012', 'TS-PRV-003', 'TS-PRV-008',
+  'CO-AEX-001', 'CO-AEX-002', 'CO-AEX-006', 'CO-AEX-007', 'CO-AEX-008', 'CO-AEX-009', 'CO-AEX-010', 'CO-ARO-006', 'CO-CFU-004', 'CO-CFU-006', 'CO-CDI-001', 'CO-CDI-002',
+  'CO-CDI-004', 'CO-CDI-007', 'CO-CDI-009', 'CO-CES-001', 'CO-CES-007', 'CO-CES-010', 'MO-ESC-007', 'MO-ESC-010', 'MO-DIN-008', 'MO-DIN-010', 'PR-PUB-002', 'PR-MRO-009',
+  'PR-LUM-014', 'PR-EST-005', 'PR-EST-006', 'TI-MOV-008', 'MO-TOB-002', 'MO-TOB-003', 'MO-CAD-006']) fix(c, {}, { toeFix: 0.008 });
+for (const c of ['TS-HOR-004', 'TS-HOR-010']) fix(c, {}, { toeFix: 0 });
+// Pierna elevada estirada (antes se doblaba la rodilla)
+for (const c of ['CO-AEX-002', 'CO-CES-010']) { const k = EXERCISES[c].cfg.free.keys[1]; k.L = [0.10, 0.46, -1.02, 80, 6]; k.kL = [0, -1, 0.2]; }
+// Rodilla trasera sobre la colchoneta, no dentro
+for (const k of EXERCISES['MO-DIN-010'].cfg.free.keys) k.P = [k.P[0], k.P[1] + 0.035, k.P[2]];
+// Cabeza en línea con la columna (cuello neutro) con el tronco inclinado o en cuadrupedia. Criterio de Sebastian, 29 dic 2026
+const neutral = (c, n = -3) => fix(c, {}, { keys: structuredClone(EXERCISES[c].cfg.free.keys).map((k) => ({ ...k, nk: [n, (k.nk || [0, 0])[1]] })) });
+for (const c of ['TS-TRA-006', 'TS-ESP-001', 'TS-TRA-005', 'CO-ARO-005']) neutral(c);
+fix('TI-PMU-001', {}, {}, { neckK: 0.12 });
+// Mismo criterio en las planchas, osos y burpees de la tanda anterior
+for (const c of ['CO-CFU-006', 'MO-ESC-010', 'CO-CDI-002', 'CO-CDI-007', 'CO-CDI-009', 'MO-DIN-008', 'MO-DIN-010'])
+  for (const k of EXERCISES[c].cfg.free.keys) if (k.nk && k.nk[0] < -4) k.nk = [-4, k.nk[1] ?? 0];
+// Remo a una mano: espalda casi paralela al suelo y mano de apoyo sobre el banco
+for (const c of ['TS-TRA-006', 'TS-ESP-001']) for (const k of EXERCISES[c].cfg.free.keys) { k.rot = [k.u ? 82 : 83, k.rot[1], 0]; k.hL = [0.20, 0.462, 0.40]; k.P = [0.02, 0.865, -0.16]; k.L = [0.20, 0.515, -0.80, 150, 0]; k.hR = [k.hR[0], k.u ? 0.77 : 0.335, k.hR[2]]; }
+// Bird dog: rodillas y manos sobre la colchoneta y empeines apoyados
+for (const k of EXERCISES['CO-ARO-005'].cfg.free.keys) { k.P = [0, 0.512, -0.05]; k.rot = [84, 0, 0]; k.lR = [84, 86, 78, 0]; if (!k.u) k.lL = [84, 86, 78, 0]; else { k.lL = [-4, 4, 40, 0]; k.hR = [-0.20, 0.60, 1.08]; } }
+// Escaladores: la rodilla va hacia el pecho por delante de la cadera, con el pie en el aire
+{ const K = EXERCISES['CO-CDI-001'].cfg.free.keys, b = K[K.length - 1]; b.L = [0.12, 0.23, 0.0, 40, 6]; b.kL = [0.1, 0.2, 1];
+  K.splice(K.length - 1, 0, { ...structuredClone(b), u: 0.5, L: [0.12, 0.28, -0.34, 50, 6], kL: [0.1, -0.25, 1] }); }
+// Arrastre de kettlebell: la pesa se apoya en la colchoneta y no se hunde
+for (const k of EXERCISES['CO-CFU-004'].cfg.free.keys) k.hL = [k.hL[0], 0.293, k.hL[2]];

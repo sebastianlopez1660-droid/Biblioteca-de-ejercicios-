@@ -1178,6 +1178,57 @@ function kfMirror(K) {
   if (K.nk) o.nk = [K.nk[0], -(K.nk[1] ?? 0)];
   return o;
 }
+const shiftOf = (K) => ((K.shr || K.shz) ? V3(0, K.shr ?? 0, -(K.shr ?? 0) * 0.3 + (K.shz ?? 0)) : V3());
+// Pies apoyados en la punta (planchas, flexiones, rodilla en tierra): sube el tobillo lo justo para que los dedos queden
+// planos sobre el suelo (y0 = altura de la superficie). Con la pierna estirada, el cuerpo gira en bloque alrededor de los
+// hombros (manos y brazos no se mueven); con la rodilla doblada, la rodilla se queda donde estaba.
+function toesFlat(sk, K0, P0, r, pp, y0, zOff, yaw, shift) {
+  const K = { ...K0 }, F = {}, D = 180 / Math.PI;
+  const need = (a) => y0 + 0.019 + 0.062 * Math.cos(a) + 0.15 * Math.sin(a);
+  const calc = (f, da) => {
+    const a = clamp(deg(f[3] ?? 0) + da, 0, 1.45), on = smooth(clamp(a / 0.35, 0, 1));
+    const base = lerp(0.08, 0.10, clamp(a, 0, 1)), k = (1 - smooth(clamp((f[1] - base) / 0.22, 0, 1))) * on;
+    return { a, k, up: 1 - smooth(clamp((f[1] - base) / 0.22, 0, 1)), d: Math.max(0, need(a) - base) * k };
+  };
+  let best = 0;
+  for (const sd of ['L', 'R']) {
+    const f = K0[sd]; if (!f || K0['l' + sd]) continue;
+    const c = calc(f, 0), reach = P0['hip_' + sd].distanceTo(V3(f[0], f[1], f[2] + zOff)) / (sk.LT + sk.LS);
+    F[sd] = c; best = Math.max(best, c.d * smooth(clamp((reach - 0.85) / 0.12, 0, 1)));
+  }
+  const S = sk.shoulder(P0, 'L', shift).add(sk.shoulder(P0, 'R', shift)).multiplyScalar(0.5);
+  const flat = smooth(clamp((Math.asin(clamp(-rot(r.pelvis, V3(0, 1, 0)).y + 1, -1, 1)) * D - 25) / 25, 0, 1));
+  // manos en el suelo que no llegaban (quedaban flotando): el cuerpo baja hasta que el brazo estirado las apoya
+  let low = 0;
+  for (const sd of ['L', 'R']) {
+    const h = K0['h' + sd]; if (!h || K0.armDir) continue;
+    const s0 = sk.shoulder(P0, sd, shift), hx = h[0] - s0.x, hz = h[2] + zOff - s0.z, La = (sk.LUA + sk.LFA) * 0.997;
+    const top = h[1] + Math.sqrt(Math.max(La * La - hx * hx - hz * hz, 0.01));
+    low = Math.max(low, clamp(s0.y - top, 0, 0.14) * (1 - smooth(clamp((h[1] - 0.11) / 0.12, 0, 1))));
+  }
+  low *= flat;
+  const dl = Math.asin(clamp((best + low) / 1.33, 0, 0.3)) * flat;
+  const R = new THREE.Quaternion().setFromAxisAngle(rot(qY(yaw), V3(1, 0, 0)), dl);
+  const turn = (v) => rot(R, v.clone().sub(S)).add(S).add(V3(0, -low, 0));
+  const pelvisPos = turn(pp), P = sk.trunk(pelvisPos, { ...r, pelvis: R.clone().multiply(r.pelvis) });
+  for (const sd of Object.keys(F)) {
+    const f = K0[sd], sx = sxOf(sd), c = calc(f, dl), k = c.k; let y = Math.max(f[1] + c.d, need(c.a) - 0.008 * (1 - c.up));
+    const fq = qY(deg(f[4] ?? sx * 6)).multiply(qX(c.a)), pole = K0['k' + sd] ? V3(...K0['k' + sd]) : rot(fq, V3(sx * 0.08, 0, 1));
+    const A0 = V3(f[0], f[1], f[2] + zOff), A = A0.clone().lerp(turn(A0), clamp(k, 0, 1));
+    sk.leg(P, sd, A, fq, pole.clone().normalize(), 0);
+    const kn = P['knee_' + sd].clone(), h = A.clone().sub(kn).setY(0), H = h.length(), dy = y - kn.y;
+    const want = Math.sqrt(Math.max(sk.LS * sk.LS - dy * dy, 0.0001));
+    if (H > 0.12 && k > 0) { h.multiplyScalar(lerp(1, want / H, k)); A.set(kn.x + h.x, y, kn.z + h.z); } else A.y = y;
+    // pierna en el aire: la rodilla no baja del suelo
+    if (flat > 0.5 && k < 0.98) for (let i = 0; i < 40; i++) {
+      sk.leg(P, sd, V3(A.x, y, A.z), fq, pole.clone().normalize(), 0);
+      if (P['knee_' + sd].y >= y0 + 0.072) break; y += 0.008;
+    }
+    K[sd] = [A.x, y, A.z - zOff, c.a * D, f[4] ?? sx * 6, c.a * c.up * D];
+  }
+  return { P, pelvisPos, K };
+}
+
 function kfPose(sk, cfg, s) {
   const B = cfg.free, AH = sk.ANKLE_H;
   if (!B._norm) { B.keys = kfNorm(B.keys); if (B.up) B.up = kfNorm(B.up); if (B.repKeys) B.repKeys = B.repKeys.map(kfNorm); B._norm = true; }
@@ -1233,8 +1284,9 @@ function kfPose(sk, cfg, s) {
     neck: qX(nk[0]).multiply(qY(nk[1])), head: qX(nk[0] * 0.3) };
   let py = K.P[1];
   if (B.relY) py += maxPelvisY(sk, r.pelvis, K.P[0], K.P[2], B.relY, V3(sxOf(B.relY) * 0.09, AH, 0), 0.985);
-  const pelvisPos = V3(K.P[0], py, K.P[2] + zOff);
-  const P = sk.trunk(pelvisPos, r);
+  let pelvisPos = V3(K.P[0], py, K.P[2] + zOff);
+  let P = sk.trunk(pelvisPos, r);
+  if (B.toeFix != null) { const t = toesFlat(sk, K, P, r, pelvisPos, B.toeFix, zOff, ro[1], shiftOf(K)); P = t.P; pelvisPos = t.pelvisPos; K = t.K; }
   for (const sd of ['L', 'R']) {
     const sx = sxOf(sd);
     if (K['l' + sd]) { const a = K['l' + sd]; legByAngles(sk, P, sd, a[0], a[1], a[2] ?? 0, a[3] ?? 0, a[4] ?? 0); continue; }
@@ -1244,6 +1296,8 @@ function kfPose(sk, cfg, s) {
     sk.leg(P, sd, V3(f[0], f[1], f[2] + zOff), fq, pole.normalize(), deg(f[5] ?? 0)); // f[5]: flexión de los dedos del pie
   }
   let armLoad = null;
+  // kettlebell que cambia de mano: en las repeticiones alternas la agarra la mano contraria
+  const swap = !!(B.handKb && B.alt && (cfg._rep ?? 0) % 2 === 1 && cfg._kind === 'rep'), hs = (sd) => (swap ? other(sd) : sd);
   const grips = {};
   if (B.arms) armLoad = squatArms(sk, { ...cfg, arms: B.arms }, P, s);
   const shift = (K.shr || K.shz) ? V3(0, K.shr ?? 0, -(K.shr ?? 0) * 0.3 + (K.shz ?? 0)) : null;
@@ -1271,7 +1325,7 @@ function kfPose(sk, cfg, s) {
     const pp = K['p' + sd];
     palm = pp ? V3(pp[0], pp[1], pp[2]) : V3(-sx, 0, 0);
     fing = pp ? V3(pp[3], pp[4], pp[5]) : W.clone().sub(S).normalize();
-    if ((B.hold === 'bar' || B.hold === 'db' || B.hold === 'db1' || B.hold === 'grip' || B.hold === 'plate') && (!B.holdSides || B.holdSides.includes(sd))) {
+    if ((B.hold === 'bar' || B.hold === 'db' || B.hold === 'db1' || B.hold === 'grip' || B.hold === 'plate') && (!B.holdSides || B.holdSides.includes(hs(sd)))) {
       // W es el punto de agarre; el eje del implemento va en pp[3..5] (por defecto X)
       const ax = pp ? V3(pp[3], pp[4], pp[5]).normalize() : V3(1, 0, 0);
       const mir = B.alt && ((cfg._rep ?? 0) % 2 === 1) && cfg._kind === 'rep';
@@ -1331,8 +1385,9 @@ function kfPose(sk, cfg, s) {
     return P.pelvis.p.clone();
   };
   if (B.beltKb) load.kb = { p: P.pelvis.p.clone().add(V3(0, -0.50, 0.10)), q: new THREE.Quaternion() };
+  if (B.handKb && B.alt) load.hands = swap ? ['open', 'grip'] : ['grip', 'open'];
   if (B.handKb) {
-    const sd = B.handKb, g = (grips[sd] || P['wrist_' + sd]).clone(), pp = K['p' + sd];
+    const sd = hs(B.handKb), g = (grips[sd] || P['wrist_' + sd]).clone(), pp = K['p' + sd];
     const up = pp ? V3(pp[0], pp[1], pp[2]).normalize() : V3(0, 1, 0);
     const q = new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), up);
     load.kb = { p: g.sub(rot(q, V3(0, 0.066, 0))), q };
