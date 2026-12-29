@@ -11,3 +11,13 @@ Rama independiente. No la usa la biblioteca: los videos completos siguen en la r
 - `reels-cortos/`: los 10 Reels cortos del 29 de diciembre, con música.
 
 No incluye las pistas de música sueltas (Gym-1-Trap, Gym-2-Rap, Gym-3-Phonk).
+
+## Créditos de la música
+
+- **Rap:** "Mean Hip Hop / Rap Beat" de TheoJT, https://freesound.org/s/569879/, licencia Creative Commons Atribución 4.0
+  (https://creativecommons.org/licenses/by/4.0/). Editada: recortada, repetida en bucle y ecualizada. Suena en
+  `32-puente-de-gluteo-con-banda.mp4`, `35-zancada-lateral-corto.mp4`, `38-crunch-inverso-corto.mp4` y
+  `39-press-militar-corto.mp4`.
+- **Trap:** "Trap-Beat-01" de Cloud-10, https://freesound.org/s/591687/, CC0 (no exige crédito).
+- **Phonk:** "Phonk Song [preview]" de Seth_Makes_Sounds, https://freesound.org/people/Seth_Makes_Sounds/sounds/704410/,
+  CC0 (no exige crédito).
