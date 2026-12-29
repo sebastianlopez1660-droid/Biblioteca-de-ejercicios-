@@ -1,0 +1,1 @@
+rm -rf st2; for c in TS-VER-001 TS-TRA-001; do node render.js still $c st2 1,2.5,3,4.2,5.2,9.5,15,15.8 >/dev/null 2>&1; montage $(ls st2/$c* | sort -V) -crop 420x400+430+40 +repage -tile 4x2 -geometry 490x467+1+1 ../e_$c.jpg; done

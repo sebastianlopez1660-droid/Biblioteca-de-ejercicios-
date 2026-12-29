@@ -1,0 +1,2 @@
+# chk.sh ini fin salida : hoja con 4 cuadros intermedios por video
+rm -rf ck; mkdir ck; for c in $(sed -n "$1,$2p" out/d2.log | cut -d' ' -f1); do for t in 2.6 3.4 6 9.5; do ffmpeg -v error -y -ss $t -i out/$c.mp4 -frames:v 1 -vf "crop=760:560:280:60,scale=240:-2" ck/${c}_$t.jpg; done; done; A=(); for f in ck/*.jpg; do A+=(-label "$(basename $f .jpg)" $f); done; montage "${A[@]}" -tile 8x -geometry +1+1 -pointsize 10 $3
