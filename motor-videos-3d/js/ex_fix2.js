@@ -174,3 +174,26 @@ if (EXERCISES['CO-CDI-002'].cfg.free.up?.[1]) EXERCISES['CO-CDI-002'].cfg.free.u
   fix('TI-PLI-010', {}, { up: U }); }
 // Banda anclada en pared: pared estrecha para que no tape al maniquí en la vista frontal
 for (const c of ['TS-MHO-009', 'MO-HOM-001', 'MO-PAS-006', 'PR-MRO-006']) fix(c, {}, {}, { items: [{ kind: 'wall', flip: true, x: 0.27, z: 1.06, w: 0.42, h: 2.2 }] });
+// Rodilla al pecho desde la plancha: recorrido del muslo y la pierna calculado para que la rodilla libre el suelo sin saltos
+{ const sm = (x) => x * x * (3 - 2 * x), lp = (a, b, f) => a + (b - a) * f;
+  const leg = (sx, H, phi, ax, psi) => { const z = Math.sin(phi), x = sx * ax, y = -Math.sqrt(Math.max(1 - x * x - z * z, 0)), K = [H[0] + 0.44 * x, H[1] + 0.44 * y, H[2] + 0.44 * z];
+    const inx = (sx * 0.12 - K[0]), h = Math.cos(psi) * 0.43, A = [sx * 0.12, K[1] + Math.sin(psi) * 0.43, K[2] - Math.sqrt(Math.max(h * h - inx * inx, 0))];
+    return { A, k: K.map((v, i) => v - (H[i] + A[i]) / 2) }; };
+  const tuck = (c, legs, { yMid, zEnd, yEnd, p1, abd, psiM, psiE, foot }) => { const K = structuredClone(EXERCISES[c].cfg.free.keys), a = K[0], b = K[K.length - 1], N = 12, out = [a];
+    for (let i = 1; i <= N; i++) { const u = i / N, f = sm(u), g = Math.sin(Math.PI * f), y = lp(a.P[1], yEnd, f) + yMid * g, z = lp(a.P[2], zEnd, f), phi = lp(-68, p1, f) * D;
+      const o = { ...structuredClone(a), u, ease: 'lin', P: [0, y, z] };
+      for (const f2 of ['rot', 'sp', 'nk']) if (a[f2] || b[f2]) { const A0 = a[f2] || b[f2].map(() => 0), B0 = b[f2] || A0.map(() => 0); o[f2] = A0.map((v, j) => lp(v, B0[j] ?? 0, f)); }
+      for (const sd of legs) { const sx = sd === 'L' ? 1 : -1, r = leg(sx, [sx * 0.09, y, z], phi, 0.04 + abd * g * g, (f < 0.5 ? lp(-14, psiM, Math.sin(Math.PI * f)) : lp(psiE, psiM, Math.sin(Math.PI * f))) * D);
+        o[sd] = [...r.A, lp(61, foot, f), sx * 6]; o['k' + sd] = r.k; }
+      out.push(o); }
+    fix(c, {}, { keys: out }); };
+  tuck('CO-CDI-001', ['L'], { yMid: 0.055, yEnd: 0.4118, zEnd: 0.0322, p1: 66, abd: 0.56, psiM: 36, psiE: 2, foot: 40 });
+  tuck('CO-CDI-007', ['L', 'R'], { yMid: 0.10, yEnd: 0.50, zEnd: 0.12, p1: 32, abd: 0.10, psiM: 30, psiE: 6, foot: 50 });
+}
+// Burpee con giro: la rodilla apunta siempre hacia donde mira el cuerpo
+{ const K = EXERCISES['CO-CDI-009'].cfg.free.keys, dir = [[0, 0, 1], [1, 0, 0], [0, 0, -1]]; for (let i = 0; i < 3; i++) K[i].kL = K[i].kR = dir[i]; }
+// Muñeca continua en agarres: antes la mano saltaba entre dos posiciones a mitad del recorrido
+for (const c of ['TS-TPZ-005', 'TS-TPZ-011', 'TS-ANT-006', 'CO-AEX-009', 'TS-EMP-012', 'TS-TRA-003', 'TS-TRA-010', 'TS-VER-006', 'TS-VER-011', 'TS-DEL-014', 'TS-TPZ-004', 'TS-TRI-001', 'TS-MRO-005', 'TS-MRO-012', 'MO-HOM-005', 'PR-MRO-014']) fix(c, {}, { gripLerp: true, _gt: undefined, _gprobe: false });
+for (const k of EXERCISES['TS-MRO-012'].cfg.free.keys) if (k.u === 1) k.eL = [1, 0.15, 0];
+// la clave inicial sin `shr` usaba el hombro automático y el resto no: el brazo saltaba 2-8 cm justo al empezar y al terminar
+for (const c of ['TS-TPZ-005', 'TS-TPZ-011', 'MO-ESC-004']) for (const k of EXERCISES[c].cfg.free.keys) { k.shr ??= 0; k.shz ??= 0; }

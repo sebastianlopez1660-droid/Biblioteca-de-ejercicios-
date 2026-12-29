@@ -49,7 +49,19 @@ function stepUp(sk, cfg, s) {
   const flatQ = qY(sxOf(trail) * deg(6));
   const floorA = V3(S.trailB[0], AH, S.trailB[1]);
   const mtpW = floorA.clone().add(rot(flatQ, mtpOf(sk, trail))); mtpW.y = 0.018;
-  const liftS = S.lift ?? 0.5, maxPitch = S.maxPitch ?? 38;
+  const maxPitch = S.maxPitch ?? 38;
+  // el pie de atrás despega cuando la pierna ya está estirada; si se queda más tiempo en el suelo, la pelvis salta de golpe al soltarlo
+  let liftS = S.lift ?? 0.5;
+  {
+    const yT = maxPelvisY(sk, q, S.pT[0], S.pT[1], lead, ankle[lead]) - 0.012, yB = Math.min(maxPelvisY(sk, q, S.pB[0], S.pB[1], trail, floorA) - (S.trailBend ?? 0.03), yT);
+    const tm = toeStance(sk, trail, mtpW, maxPitch);
+    const over = (x) => {
+      const v = smooth(clamp(x / (S.pEnd ?? 0.78), 0, 1)), X = lerp(S.pB[0], S.pT[0], v), Z = lerp(S.pB[1], S.pT[1], v);
+      const qx = uprightR(deg(lerp(S.leanB ?? 16, S.leanT ?? 2, smooth(clamp(x / 0.85, 0, 1)))), { yaw: S.yaw ? S.yaw * (1 - v) : 0 }).pelvis;
+      return Math.min(lerp(yB, yT, v), maxPelvisY(sk, qx, X, Z, lead, ankle[lead]) - 0.004) - maxPelvisY(sk, qx, X, Z, trail, tm.a) + 0.004;
+    };
+    while (liftS > 0.12 && over(liftS) > 0.002) liftS -= 0.005;
+  }
   let trailOnFloor = true;
   const pitch0 = lerp(0, maxPitch, smooth(clamp(s / liftS, 0, 1)));
   const ts = toeStance(sk, trail, mtpW, pitch0);
@@ -84,6 +96,7 @@ function stepUp(sk, cfg, s) {
     ankle[trail] = ts1.a.clone().lerp(At, f); ankle[trail].y += (S.knee ? 0.04 : 0.16) * Math.sin(Math.PI * f);
     if (S.hop) ankle[trail].y += Math.max(0, bump - 0.02);
     fq[trail] = ts1.q.clone().slerp(Aq, f); toe[trail] = lerp(ts1.toe, 0, f);
+    pole = rot(flatQ, V3(sxOf(trail) * 0.04, 0, 1)).lerp(pole, smooth(clamp(f * 2, 0, 1)));
     sk.leg(P, trail, ankle[trail], fq[trail], pole, toe[trail]);
   } else {
     sk.leg(P, trail, ankle[trail], fq[trail], rot(flatQ, V3(sxOf(trail) * 0.04, 0, 1)), toe[trail]);
@@ -1246,7 +1259,7 @@ function toesFlat(sk, K0, P0, r, pp, y0, zOff, yaw, shift) {
     sk.leg(P, sd, A, fq, pole.clone().normalize(), 0);
     const kn = P['knee_' + sd].clone(), h = A.clone().sub(kn).setY(0), H = h.length(), dy = y - kn.y;
     const want = Math.sqrt(Math.max(sk.LS * sk.LS - dy * dy, 0.0001));
-    if (H > 0.12 && k > 0) { h.multiplyScalar(lerp(1, want / H, k)); A.set(kn.x + h.x, y, kn.z + h.z); } else A.y = y;
+    if (H > 0.12 && k > 0) { h.multiplyScalar(lerp(1, want / H, k * smooth(clamp((H - 0.12) / 0.16, 0, 1)))); A.set(kn.x + h.x, y, kn.z + h.z); } else A.y = y;
     // pierna en el aire: la rodilla no baja del suelo
     if (flat > 0.5 && k < 0.98) for (let i = 0; i < 40; i++) {
       sk.leg(P, sd, V3(A.x, y, A.z), fq, pole.clone().normalize(), 0);
@@ -1368,7 +1381,19 @@ function kfPose(sk, cfg, s) {
       if (B.gripFix) {
         // la mano gira alrededor del implemento hasta quedar en línea con el antebrazo (muñeca a menos de `wrist` grados)
         const lim = deg(B.wrist ?? 25);
-        for (let it = 0; it < 4; it++) {
+        // `gripLerp`: el giro de la mano se calcula en las claves y se interpola, para que la muñeca no salte entre dos soluciones
+        let tot = 0; const lerpOn = B.gripLerp && !B._gprobe && !B._probe && !B.loop;
+        if (lerpOn && !B._gt) {
+          B._gt = {}; B._gprobe = true;
+          for (const k of B.keys) kfPose(sk, { ...cfg, _kind: 'probe', _rep: 0, _up: false }, k.u);
+          B._gprobe = false;
+          for (const q of ['L', 'R']) if (B._gt[q]) B._gt[q].forEach((e, i, a) => { if (i) while (Math.abs(e[1] - a[i - 1][1]) > Math.PI) e[1] += e[1] < a[i - 1][1] ? 2 * Math.PI : -2 * Math.PI; });
+        }
+        if (lerpOn) {
+          const T = B._gt[mir ? other(sd) : sd]; let i = 1; while (i < T.length - 1 && s > T[i][0]) i++;
+          const [a, b] = [T[i - 1], T[i]], g = lerp(a[1], b[1], smooth(clamp((s - a[0]) / (b[0] - a[0]), 0, 1)));
+          palm.applyAxisAngle(ax, mir ? -g : g); gripTo(sk, P, sd, W, ax, palm, pole, shift);
+        } else for (let it = 0; it < 4; it++) {
           const fa = P['wrist_' + sd].clone().sub(P['elbow_' + sd]).normalize(), fp = fa.clone().addScaledVector(ax, -fa.dot(ax));
           if (fp.length() < 0.3) break;
           fp.normalize();
@@ -1376,9 +1401,10 @@ function kfPose(sk, cfg, s) {
           const phi = Math.atan2(cur.clone().cross(fp).dot(ax), cur.dot(fp));
           const turn = Math.sign(phi) * Math.max(0, Math.abs(phi) - lim) * Math.min(1, (fa.clone().addScaledVector(ax, -fa.dot(ax)).length() - 0.3) / 0.25);
           if (Math.abs(turn) < 0.005) break;
-          palm.applyAxisAngle(ax, turn);
+          palm.applyAxisAngle(ax, turn); tot += turn;
           gripTo(sk, P, sd, W, ax, palm, pole, shift);
         }
+        if (B._gprobe) (B._gt[sd] ??= []).push([s, tot]);
         // si el punto pedido queda fuera del alcance, el implemento va donde realmente está la mano
         const gl = V3(sd === 'R' ? 0.006 : -0.006, -0.098, 0);
         W.copy(P['wrist_' + sd]).add(rot(P['hand_' + sd].q, gl));
