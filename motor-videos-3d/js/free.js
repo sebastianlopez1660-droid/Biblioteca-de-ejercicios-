@@ -475,7 +475,7 @@ function quadruped(sk, cfg, s) {
 function nordic(sk, cfg, s) {
   const B = cfg.free;
   const phi = deg(lerp(0, B.maxAng ?? 68, s));
-  const r = { pelvis: qX(phi), lumbar: ID(), chest: qX(-deg(2)), neck: qX(-deg(8) - phi * 0.25), head: qX(-phi * 0.1) };
+  const r = { pelvis: qX(phi), lumbar: ID(), chest: qX(-deg(2)), neck: qX(B.flatNeck ? -deg(3) : -deg(8) - phi * 0.25), head: qX(B.flatNeck ? 0 : -phi * 0.1) };
   const K = { L: V3(0.10, 0.075, 0), R: V3(-0.10, 0.075, 0) };
   const hipW = K.L.clone().add(V3(0, Math.cos(phi), Math.sin(phi)).multiplyScalar(sk.LT * 0.999));
   const pelvisPos = hipW.clone().sub(rot(r.pelvis, sk.o.hip_L));

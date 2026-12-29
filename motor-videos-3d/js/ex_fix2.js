@@ -93,3 +93,17 @@ for (const k of EXERCISES['CO-ARO-005'].cfg.free.keys) { k.P = [0, 0.512, -0.05]
   K.splice(K.length - 1, 0, { ...structuredClone(b), u: 0.5, L: [0.12, 0.28, -0.34, 50, 6], kL: [0.1, -0.25, 1] }); }
 // Arrastre de kettlebell: la pesa se apoya en la colchoneta y no se hunde
 for (const k of EXERCISES['CO-CFU-004'].cfg.free.keys) k.hL = [k.hL[0], 0.293, k.hL[2]];
+// Cabeza en línea con la columna: remos, elevaciones posteriores, pesos muertos, bisagras, nórdicos, patada en máquina y rueda abdominal (29 dic 2026)
+for (const c of ['TS-HOR-013', 'TS-ESP-005', 'TS-ESP-006', 'TS-ESP-010', 'TS-DEL-003', 'TS-DEL-009', 'TS-DEL-012', 'TS-MRO-004', 'TS-TPZ-009', 'TS-MRO-013', 'CO-AEX-004']) neutral(c);
+for (const c of ['TI-PMU-002', 'TI-PMU-003', 'TI-PMU-004', 'TI-PMU-005', 'TI-PMU-006', 'TI-PMU-007', 'TI-PMU-008', 'TI-PMU-009', 'TI-PMU-010', 'TI-BIL-003', 'TI-BIL-010', 'TI-UNI-003', 'TI-EST-003', 'PR-LUM-013', 'PR-LUM-015', 'PR-ISQ-004', 'PR-PUB-010', 'CO-AFL-008', 'TI-BIS-001', 'TI-BIS-002', 'TI-BIS-003', 'TI-BIS-004', 'TI-BIS-005', 'TI-BIS-007', 'TI-BIS-008', 'TI-BIS-009', 'TI-BIS-010', 'TS-ESP-007', 'PR-LUM-008', 'CO-EXT-003', 'CO-EXT-005', 'CO-AFL-002', 'CO-AFL-003', 'CO-CFU-010']) fix(c, {}, {}, { neckK: 0.12 });
+for (const c of ['TI-CFE-003', 'TI-CFE-004', 'TI-CFE-009', 'TI-PRE-007', 'PR-ISQ-001', 'PR-ISQ-002']) fix(c, {}, { flatNeck: true });
+fix('TI-PAT-001', {}, { neckK: -0.1 });
+{ const F = EXERCISES['TS-MRO-004'].cfg.free; F.repKeys = F.repKeys.map((K) => structuredClone(K).map((k) => ({ ...k, nk: [-3, (k.nk || [0, 0])[1]] }))); }
+// Swing de Core: misma corrección de brazos que TI-BIS-004
+fix('CO-CFU-010', { frame: { ...EXERCISES['TI-BIS-004'].frame } }, {}, { swingRest: 26, swingBack: -25, holdSlack: 0.02 });
+// Oruga: piernas casi estiradas durante todo el recorrido, sin pasar por la posición de rodillas
+{ const K = EXERCISES['MO-DIN-008'].cfg.free.keys, a = K[0], b = K[K.length - 1], mid = (x, y, t) => x.map((v, i) => v + ((y[i] ?? 0) - v) * t);
+  a.P = [0, 0.945, -0.14]; a.rot = [131, 0, 0]; a.hL[2] = a.hR[2] = 0.36;
+  const L0 = [...a.L], L1 = [...b.L]; while (L0.length < 5) L0.push(0);
+  const m = (u, P, rx, hz, t) => ({ ...structuredClone(a), u, P, rot: [rx, 0, 0], sp: mid(a.sp, b.sp || [0, 0, 0], u), nk: [-4, 0], L: [mid(L0, L1, t)[0], ...mid(L0, L1, t).slice(1, 5)], R: [-mid(L0, L1, t)[0], ...mid(L0, L1, t).slice(1, 4), -mid(L0, L1, t)[4]], hL: [0.165, 0.035, hz], hR: [-0.165, 0.035, hz] });
+  K.splice(1, 0, m(0.35, [0, 0.94, 0.17], 127, 0.62, 0.35), m(0.65, [0, 0.80, 0.50], 111, 0.98, 0.7), m(0.84, [0, 0.64, 0.68], 94, 1.14, 0.9)); }
