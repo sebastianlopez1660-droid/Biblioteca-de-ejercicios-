@@ -224,3 +224,12 @@ for (const c of ['CO-ARO-004', 'TS-DEL-013', 'TS-PRV-001', 'TS-EMP-010', 'TS-VER
   { ...b, rot: [20, 0, 60], sp: [0, -40, 0], nk: [0, -16], hL: [-0.26, 0.34, 0.16], eL: [0.6, 0, 1], pL: [0, 1, 0, 0, 0, -1] }] } } }; }
 // YTWL: todas las letras empiezan con los brazos al frente; antes las manos saltaban al cambiar de letra
 { const d = EXERCISES['TS-PRV-001'], f = d.cfg.free, z = f.repKeys[0][0]; EXERCISES['TS-PRV-001'] = { ...d, cfg: { ...d.cfg, free: { ...f, repKeys: f.repKeys.map(([a, ...r]) => [{ ...z }, ...r]) } } }; }
+// postoperatorio temprano: boca arriba, bastón siempre por delante y brazos solo hasta ~80° de flexión (antes pasaba por encima y por detrás del cuerpo)
+{ const d = EXERCISES['PR-MRO-005'], b = EXERCISES['MO-ESC-004'], k = { P: [0, 0.115, 0], rot: [-88, 0, 0], sp: [0, 0, 0], nk: [12, 0], L: [0.12, 0.08, 0.55, 0, 5], R: [-0.12, 0.08, 0.55, 0, -5], kL: [0.08, 1, 0.2], kR: [-0.08, 1, 0.2], eL: [1, -0.2, 0], eR: [-1, -0.2, 0] };
+  EXERCISES['PR-MRO-005'] = { ...d, views: b.views, frame: b.frame, phaseNames: { BAJADA: 'SUBE CON AYUDA', SUBIDA: 'BAJA DESPACIO', ARRIBA: 'BASTÓN ABAJO' }, holdLabel: 'NO PASES DE AQUÍ',
+    cfg: { items: b.cfg.items, free: { type: 'kfPose', hold: 'bar', barOpts: { half: 0.48, plates: 0 }, gripFix: true, gripLerp: true, keys: [
+      { u: 0, ...k, hL: [0.22, 0.34, 0.10], hR: [-0.22, 0.34, 0.10], pL: [0, -1, 0, 1, 0, 0], pR: [0, -1, 0, -1, 0, 0] },
+      { u: 1, ...k, hL: [0.22, 0.70, -0.30], hR: [-0.22, 0.70, -0.30], pL: [0, 0, 1, 1, 0, 0], pR: [0, 0, 1, -1, 0, 0] }] } },
+    captions: { intro: 'Boca arriba, rodillas flexionadas y bastón agarrado con las dos manos',
+      reps: [['El brazo sano empuja el bastón y sube al operado', 'Baja lento, sin soltar el control'], ['Como máximo, brazos hacia el techo; nunca hacia atrás', 'El brazo operado va relajado'], ['Detente antes si hay dolor', 'Usa solo el rango que autorice tu cirujano']],
+      orbit: ['Sube con ayuda', 'Manguito rotador: músculos implicados', 'Baja despacio'] } }; }
