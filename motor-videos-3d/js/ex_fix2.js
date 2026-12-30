@@ -197,3 +197,19 @@ for (const c of ['TS-TPZ-005', 'TS-TPZ-011', 'TS-ANT-006', 'CO-AEX-009', 'TS-EMP
 for (const k of EXERCISES['TS-MRO-012'].cfg.free.keys) if (k.u === 1) k.eL = [1, 0.15, 0];
 // la clave inicial sin `shr` usaba el hombro automático y el resto no: el brazo saltaba 2-8 cm justo al empezar y al terminar
 for (const c of ['TS-TPZ-005', 'TS-TPZ-011', 'MO-ESC-004']) for (const k of EXERCISES[c].cfg.free.keys) { k.shr ??= 0; k.shz ??= 0; }
+// press y aperturas en banco plano: la cabeza atravesaba el banco; ahora reposa encima con el cuello neutro
+export const BANCO = ['TS-EMP-005', 'TS-EMP-006', 'TS-HOR-009', 'TS-HOR-012', 'TS-PEC-001', 'TS-PEC-008', 'TS-PEC-010', 'TS-PEC-012', 'TS-TRI-003', 'TS-TRI-008', 'TS-TRI-012'];
+for (const c of BANCO) for (const k of EXERCISES[c].cfg.free.keys) k.nk = [({ 'TS-TRI-003': 10, 'TS-PEC-001': 14, 'TS-PEC-008': 24 })[c] ?? 18, 0];
+// arrastre de cuerda/trineo y saco: la posición inicial es simétrica para que al cambiar de lado el cuerpo no salte
+for (const c of ['CO-CFU-002', 'CO-CFU-007']) {
+  const B = EXERCISES[c].cfg.free, ft = { L: [0.20, 0.08, 0.02, 0, 10], R: [-0.20, 0.08, 0.02, 0, -10] };
+  EXERCISES[c] = { ...EXERCISES[c], cfg: { ...EXERCISES[c].cfg, free: { ...B, rods: [{ ...B.rods[0], to: 'K:r' }], holdSides: ['L', 'R'], keys: [
+    { ...B.keys[0], ...ft, P: [0, -0.14, -0.14], rot: [22, 0, 0], nk: [-10, 0], aR: undefined, hL: [0.035, 1.06, 0.50], hR: [-0.035, 1.06, 0.50], eL: [0.6, -1, 0], eR: [-0.6, -1, 0], pL: [-1, 0, 0, 0, 0, 1], pR: [1, 0, 0, 0, 0, 1], r: [0, 1.06, 0.50] },
+    { ...B.keys[1], ...ft, P: [0, -0.14, -0.14], rot: [18, 20, 0], aR: undefined, hL: [0.26, 0.98, -0.10], hR: [0.14, 0.79, 0.48], eL: [0.6, 0.2, -1], eR: [-0.6, -1, 0], pL: [-1, 0, 0, 0, 0, 1], pR: [1, 0, 0, 0, 0, 1], r: [0.25, 0.98, -0.10] }] } } };
+}
+{ const k = EXERCISES['CO-CFU-008'].cfg.free.keys;
+  Object.assign(k[0], { rot: [48, 0, 0], sp: [6, 0, 0], nk: [-20, 0], hL: [0.17, 0.25, 0.30], hR: [-0.17, 0.25, 0.30], s0: [0.26, 0.13, 0.32], s1: [-0.26, 0.13, 0.32] });
+  Object.assign(k[1], { rot: [18, 2, 0], sp: [0, 2, 0], hL: [0.17, 1.02, 0.30], hR: [-0.15, 1.00, 0.30], s0: [0.26, 1.10, 0.32], s1: [-0.24, 1.08, 0.32] });
+  const d = EXERCISES['CO-CFU-008'], r = d.captions.reps; EXERCISES['CO-CFU-008'] = { ...d, captions: { ...d.captions, intro: 'Saco de arena en el suelo delante de los pies, agarrado por los extremos', reps: [['Levántalo con las piernas y llévalo a un hombro girando', r[0][1]], r[1], r[2]] } }; }
+{ const d = EXERCISES['TI-PUE-006'], r = d.captions.reps; EXERCISES['TI-PUE-006'] = { ...d, captions: { ...d.captions, intro: 'Boca arriba con los dos pies apoyados: en cada repetición se estira una pierna distinta', reps: [['Sube con el talón derecho y estira la pierna izquierda', 'Baja y apoya los dos pies'], ['Cambia: estira la otra pierna y sube', r[1][1]], r[2]] } }; }
+{ const d = EXERCISES['PR-ISQ-011']; EXERCISES['PR-ISQ-011'] = { ...d, cfg: { ...d.cfg, free: { ...d.cfg.free, single: 'L' } }, captions: { ...d.captions, intro: 'Espalda en un banco y un solo pie sobre una superficie inestable', reps: [['Eleva la cadera con el pie de apoyo', 'Mantén arriba sin que la pelvis caiga'], ['Pelvis nivelada: no dejes que gire', 'La otra pierna va estirada, en línea con el tronco'], d.captions.reps[2]] } }; }

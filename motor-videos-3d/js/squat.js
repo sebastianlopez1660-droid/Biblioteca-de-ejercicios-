@@ -135,12 +135,15 @@ export function squatPose(sk, cfg, s, cache = {}) {
     const lift = (f) => 0.08 * Math.sin(Math.PI * f);
     const u = smooth(clamp(s / 0.42, 0, 1)), v = smooth(clamp((s - 0.36) / 0.64, 0, 1));
     let px = L.px ?? 0, pz, y;
+    // mínimo suavizado: la cadera no cambia de golpe cuando una pierna pasa a ser la que limita la altura
+    const smin = (a, b, k0 = 28) => { const kk = k0 / (Math.sin(Math.PI * clamp(s, 0, 1)) + 0.02), m = Math.min(a, b); return m - Math.log(Math.exp(-kk * (a - m)) + Math.exp(-kk * (b - m))) / kk; };
     if (L.type === 'lat') {
       footQ[stn] = toeQ(stn, 10); ankle[stn] = V3(L.xS, sk.ANKLE_H, -0.065);
       footQ[mv] = toeQ(mv, 20);
       ankle[mv] = V3(L.xS + 0.18, sk.ANKLE_H, -0.065).lerp(V3(L.xM, sk.ANKLE_H, -0.065), u); ankle[mv].y += lift(u);
-      px = lerp(L.xS + 0.09, L.pxBot, 0.15 * u + 0.85 * v); pz = lerp(0, L.pzBot, v);
-      y = Math.min(reach(stn, px, pz) - 0.004, reach(mv, px, pz) + (1 - u) * 0.6 - 0.01);
+      px = lerp(L.xS + 0.09, L.pxBot, 0.5 * u + 0.5 * v); pz = lerp(0, L.pzBot, smooth(s));
+      const y0 = reach(stn, L.xS + 0.09, 0) - 0.004, y1 = Math.min(reach(stn, L.pxBot, L.pzBot) - 0.004, sk.ANKLE_H + lm);
+      y = smin(lerp(y0, y1, smooth(s)), smin(reach(stn, px, pz) - 0.004, reach(mv, px, pz) + (1 - u) * 0.6 - 0.01));
     } else {
       const Z0 = (L.z0 ?? 0) + (L.walk ? k * (L.zF - L.zR + 0.15) : 0);
       const zF = Z0 + L.zF, zR = Z0 + L.zR, pzB = Z0 + L.pz;
@@ -178,7 +181,7 @@ export function squatPose(sk, cfg, s, cache = {}) {
           pz = lerp(zF + 0.065, pzB, u);
         }
         const msd = L.type === 'fwd' ? front : rear, ssd = L.type === 'fwd' ? rear : front;
-        const yT = Math.min(reach(ssd, px, pz), reach(msd, px, pz) + (1 - u) * 0.6) - 0.012;
+        const yT = smin(reach(ssd, px, pz), reach(msd, px, pz) + (1 - u) * 0.6) - 0.012;
         y = lerp(yT, L.yBot, v);
       }
     }

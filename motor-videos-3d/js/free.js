@@ -265,6 +265,13 @@ function supine(sk, cfg, s, cache) {
     } else {
       const dT = P['knee_' + single].clone().sub(P['hip_' + single]).normalize();
       legStraight(sk, P, fr, dT, rot(P.pelvis.q, V3(0, 0, 1)), 25);
+      const w = B.alternate ? smooth(clamp(hipK / 0.6, 0, 1)) : 1;
+      if (w < 0.999) {
+        // alterno: abajo apoyan los dos pies; la pierna libre se estira al subir y vuelve al suelo al bajar, así el cambio de lado no salta
+        const sx = sxOf(fr), A1 = P['ankle_' + fr].clone(), q1 = P['foot_' + fr].q.clone();
+        const A = V3(sx * (B.feetW ?? 0.13), fy, footZ).lerp(A1, w);
+        sk.leg(P, fr, A, qY(sx * deg(B.toeOut ?? 8)).slerp(q1, w), V3(sx * (B.kneeOut ?? 0.06), 1, 0.35), 0);
+      }
     }
   }
   if (B.march) {
@@ -288,7 +295,7 @@ function supine(sk, cfg, s, cache) {
   if (am === 'bench') {
     for (const sd of sides) {
       const sx = sxOf(sd);
-      armTo(sk, P, sd, V3(sx * 0.56, B.at[1] + 0.035, B.at[2] - 0.16), V3(sx * 0.4, -1, -0.6), V3(0, -1, 0), V3(sx * 0.3, 0, -1));
+      armTo(sk, P, sd, V3(sx * 0.56, B.at[1] + 0.035, B.at[2] - 0.16), V3(sx * 0.35, 0.25, -1), V3(0, -1, 0), V3(sx * 0.9, 0, -0.35)); // codo por encima del banco, no a través
     }
   } else if (am === 'floor') {
     for (const sd of sides) {
