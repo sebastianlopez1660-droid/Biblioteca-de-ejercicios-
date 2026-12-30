@@ -1319,7 +1319,7 @@ function kfPose(sk, cfg, s) {
     }
     B._probe = false;
   }
-  const KEYS = (B.repKeys && cfg._kind === 'rep') ? B.repKeys[(cfg._rep ?? 0) % B.repKeys.length] : B.keys;
+  const KEYS = B._gk || ((B.repKeys && cfg._kind === 'rep') ? B.repKeys[(cfg._rep ?? 0) % B.repKeys.length] : B.keys);
   let K;
   if (B.loop) K = kfAll(KEYS, ((cfg._t ?? 0) / B.loop) % 1);
   else if (cfg._kind === 'rep' && cfg._up && B.up) K = kfAll(B.up, 1 - s);
@@ -1390,14 +1390,16 @@ function kfPose(sk, cfg, s) {
         const lim = deg(B.wrist ?? 25);
         // `gripLerp`: el giro de la mano se calcula en las claves y se interpola, para que la muñeca no salte entre dos soluciones
         let tot = 0; const lerpOn = B.gripLerp && !B._gprobe && !B._probe && !B.loop;
-        if (lerpOn && !B._gt) {
-          B._gt = {}; B._gprobe = true;
-          for (const k of B.keys) kfPose(sk, { ...cfg, _kind: 'probe', _rep: 0, _up: false }, k.u);
-          B._gprobe = false;
+        // con `repKeys` cada repetición tiene sus propias claves: una tabla de giros por juego de claves
+        const gi = B.keys === KEYS ? 0 : 1 + (B.repKeys || []).indexOf(KEYS);
+        if (lerpOn && !(B._gts ??= {})[gi]) {
+          B._gt = {}; B._gprobe = true; B._gk = KEYS;
+          for (const k of KEYS) kfPose(sk, { ...cfg, _kind: 'probe', _rep: 0, _up: false }, k.u);
+          B._gprobe = false; B._gk = null; B._gts[gi] = B._gt;
           for (const q of ['L', 'R']) if (B._gt[q]) B._gt[q].forEach((e, i, a) => { if (i) while (Math.abs(e[1] - a[i - 1][1]) > Math.PI) e[1] += e[1] < a[i - 1][1] ? 2 * Math.PI : -2 * Math.PI; });
         }
         if (lerpOn) {
-          const T = B._gt[mir ? other(sd) : sd]; let i = 1; while (i < T.length - 1 && s > T[i][0]) i++;
+          const T = B._gts[gi][mir ? other(sd) : sd]; let i = 1; while (i < T.length - 1 && s > T[i][0]) i++;
           const [a, b] = [T[i - 1], T[i]], g = lerp(a[1], b[1], smooth(clamp((s - a[0]) / (b[0] - a[0]), 0, 1)));
           palm.applyAxisAngle(ax, mir ? -g : g); gripTo(sk, P, sd, W, ax, palm, pole, shift);
         } else for (let it = 0; it < 4; it++) {

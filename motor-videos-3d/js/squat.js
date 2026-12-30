@@ -257,6 +257,17 @@ export function arms(sk, cfg, P, s) {
       const g = handGrip(side, B, Cd(0, 1, 0.15), Cd(-sx, 0, 0.1));
       sk.armIK(P, side, S[side], g.wrist, Cd(sx * 0.75, -1, -0.25), Cd(0, 1, 0.3), g.q);
     }
+  } else if (mode === 'claspFloor') {
+    // de las manos juntas al pecho a tocar el suelo junto al pie (cfg.floorAt = [x, y de la muñeca, z])
+    const w = smooth(clamp((s - 0.25) / 0.75, 0, 1)), F = cfg.floorAt;
+    load.hands = w > 0.25 ? ['open', 'open'] : ['grip', 'grip'];
+    for (const [side, sx] of sides) {
+      const g = handGrip(side, C(sx * 0.028, 1.315, 0.205), Cd(0, 1, 0.15), Cd(-sx, 0, 0.1));
+      const hf = handOpenQ(side, V3(-sx * 0.35, 0, -1), V3(0, -1, 0.15));
+      const W = g.wrist.clone().lerp(V3(F[0] + sx * 0.09, F[1], F[2]), w).add(V3(0, 0, 0.10 * Math.sin(Math.PI * w)));
+      const p0 = Cd(sx * 0.75, -1, -0.25), p1 = V3(sx * 0.9, 0.1, -0.5);
+      sk.armIK(P, side, S[side], W, p0.lerp(p1, w).normalize(), Cd(0, 1, 0.3).lerp(V3(-sx, 0, 0), w).normalize(), g.q.clone().slerp(hf, w));
+    }
   } else if (mode === 'goblet') {
     const kbPos = C(0, 1.338, 0.205);
     const kbQ = cq.clone().multiply(qX(-deg(4)));
