@@ -242,3 +242,19 @@ for (const c of BANCO) EXERCISES[c].cfg.free.keys.forEach((k, i) => { k.nk = [c 
 { const d = EXERCISES['TS-EMP-006'], f = d.cfg.free, [a, b] = f.keys, r = d.captions.reps; EXERCISES['TS-EMP-006'] = { ...d,
   cfg: { ...d.cfg, free: { ...f, keys: [{ ...a, eL: [0.571, -1.246, 0.763], eR: [-0.571, -1.246, 0.763] }, { ...b, hL: [0.4, 0.711, -0.222], hR: [-0.4, 0.711, -0.222], eL: [0.204, -1.905, 0.202], eR: [-0.204, -1.905, 0.202] }] } },
   captions: { ...d.captions, reps: [r[0], [r[1][0], 'Codos a 45° del torso'], r[2]] } }; }
+// los demás presses de banca: codos a 45° del torso abajo (antes 50-73°); en barra las manos no cambian de ancho y en la Smith el carril queda sobre la parte baja del pecho
+for (const [c, [x, y, z, ex, ey, ez, tx, ty, tz]] of Object.entries({"TS-EMP-005": [0.383, 0.692, -0.231, 0.814, -2.053, 0.774, -0.089, -1.721, 0.333], "TS-HOR-009": [0.406, 0.693, -0.235, 0.83, -1.827, 0.928, 1.575, -1.444, 1.337], "TS-HOR-012": [0.392, 0.691, -0.283, 0.426, -1.947, 0.652, 0.466, -2.463, 0.399], "TS-HOR-002": [0.388, 0.757, -0.157, 1.06, -1.546, 1.062, 0.713, -2.554, 0.902], "TS-HOR-001": [0.381, 0.951, -0.154, -0.437, -1.634, -0.77, 0.382, -0.738, 1.395], "TS-PEC-010": [0.424, 0.772, -0.225, 0.497, -1.173, 0.536, 0.433, -0.909, 0.193]})) {
+  const d = EXERCISES[c], f = d.cfg.free, [a, b] = f.keys, bar = f.hold === 'bar', sm = c === 'TS-HOR-012', h = [bar ? x : a.hL[0], a.hL[1], sm ? z : a.hL[2]];
+  EXERCISES[c] = { ...d, cfg: { ...d.cfg, items: d.cfg.items.map((i) => (i.kind === 'smithMachine' ? { ...i, z } : i)), free: { ...f, keys: [
+    { ...a, hL: h, hR: [-h[0], h[1], h[2]], eL: [tx, ty, tz], eR: [-tx, ty, tz] },
+    { ...b, hL: [x, y, z], hR: [-x, y, z], eL: [ex, ey, ez], eR: [-ex, ey, ez] }] } },
+    captions: { ...d.captions, reps: d.captions.reps.map((r) => r.map((t) => t.replace('Codos a 45–60° del cuerpo', 'Codos a 45° del torso'))) } };
+}
+// bancos inclinado y declinado: la cabeza atravesaba el respaldo; en el inclinado la espalda flotaba 5 cm y en el declinado las piernas no estaban sujetas
+for (const c of ['TS-HOR-001', 'TS-PEC-002']) { const d = EXERCISES[c], f = d.cfg.free, mv = (v) => [v[0], v[1] - 0.01, v[2] - 0.09];
+  EXERCISES[c] = { ...d, cfg: { ...d.cfg, free: { ...f, keys: f.keys.map((k) => ({ ...k, P: mv(k.P), nk: [20, 0], hL: mv(k.hL), hR: mv(k.hR) })) } } }; }
+for (const c of ['TS-HOR-002', 'TS-PEC-009']) { const d = EXERCISES[c], f = d.cfg.free;
+  EXERCISES[c] = { ...d, cfg: { ...d.cfg, free: { ...f, keys: f.keys.map((k) => ({ ...k, nk: [21, 0], lL: [-5, 90, 0, 3], lR: [-5, 90, 0, 3] })) } } }; }
+// presses con mancuernas: rotación externa. El mango sigue la línea del brazo (45°, pulgares hacia la cabeza) en vez de quedar cruzado con el antebrazo en pronación
+for (const c of ['TS-EMP-006', 'TS-HOR-009', 'TS-PEC-010']) { const d = EXERCISES[c], f = d.cfg.free, q = Math.SQRT1_2, p = [-0.35 * q, 1, 0.35 * q];
+  EXERCISES[c] = { ...d, cfg: { ...d.cfg, free: { ...f, keys: f.keys.map((k) => { const m = k.u ? 0.03 : 0; return { ...k, hL: [k.hL[0] - m, k.hL[1], k.hL[2] - m], hR: [k.hR[0] + m, k.hR[1], k.hR[2] - m], pL: [...p, q, 0, q], pR: [-p[0], p[1], p[2], -q, 0, q] }; }) } } }; }

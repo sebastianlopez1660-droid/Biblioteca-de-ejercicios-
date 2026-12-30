@@ -537,7 +537,7 @@ export function inclineBench(o = {}) {
   const col = box(0.06, sh - 0.08, 0.06, fr); col.position.set(0, (sh - 0.08) / 2, 0.08); g.add(col);
   const base = box(0.08, 0.04, Math.abs(zEnd) + 0.35, fr); base.position.set(0, 0.02, (zEnd + 0.25) / 2); g.add(base);
   for (const z of [0.20, zEnd]) { const ft = box(0.42, 0.04, 0.08, fr); ft.position.set(0, 0.02, z); g.add(ft); }
-  if (o.legHook) { const hk = cylX(0.05, 0.36, pad); hk.position.set(0, sh + 0.10, 0.42); g.add(hk); const hp = box(0.05, sh + 0.10, 0.05, fr); hp.position.set(0, (sh + 0.10) / 2, 0.42); g.add(hp); }
+  if (o.legHook) { const hk = cylX(0.05, 0.36, pad); hk.position.set(0, sh + 0.10, 0.42); g.add(hk); const hp = box(0.05, sh + 0.10, 0.05, fr); hp.position.set(0, (sh + 0.10) / 2, 0.42); g.add(hp); const ha = cylX(0.045, 0.36, pad); ha.position.set(0, sh - 0.17, 0.61); g.add(ha); const hb = box(0.04, 0.04, 0.20, fr); hb.position.set(0, sh - 0.17, 0.51); g.add(hb); }
   return shadowAll(g);
 }
 
