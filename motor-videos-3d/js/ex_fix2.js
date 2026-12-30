@@ -238,3 +238,7 @@ for (const c of ['CO-ARO-004', 'TS-DEL-013', 'TS-PRV-001', 'TS-EMP-010', 'TS-VER
   const cl = (o) => { const q = { ...o, ...arm }; delete q.aL; delete q.aR; return q; };
   EXERCISES['CO-FLE-009'] = { ...d, cfg: { ...d.cfg, free: { ...f, cont: false, pinChest: true, keys: [cl({ ...a, sp: [0, 0, 0], nk: [1.5, 0] }), cl({ ...b, P: a.P, rot: [-122, 0, 0], sp: [32, 0, 0], nk: [1.5, 0] })] } } }; }
 for (const c of BANCO) EXERCISES[c].cfg.free.keys.forEach((k, i) => { k.nk = [c === 'TS-PEC-008' ? [22, 30][i] : k.nk[0] + ({ 'TS-TRI-003': 2.5, 'TS-PEC-001': 3.5 }[c] ?? 5), 0]; }); // la cabeza se apoya sobre el banco, sin hundirse
+// press de banca con mancuernas: codos a 45° del torso en toda la bajada (antes llegaban a 65°) y antebrazos verticales
+{ const d = EXERCISES['TS-EMP-006'], f = d.cfg.free, [a, b] = f.keys, r = d.captions.reps; EXERCISES['TS-EMP-006'] = { ...d,
+  cfg: { ...d.cfg, free: { ...f, keys: [{ ...a, eL: [0.571, -1.246, 0.763], eR: [-0.571, -1.246, 0.763] }, { ...b, hL: [0.4, 0.711, -0.222], hR: [-0.4, 0.711, -0.222], eL: [0.204, -1.905, 0.202], eR: [-0.204, -1.905, 0.202] }] } },
+  captions: { ...d.captions, reps: [r[0], [r[1][0], 'Codos a 45° del torso'], r[2]] } }; }
