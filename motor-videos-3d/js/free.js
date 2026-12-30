@@ -1334,6 +1334,12 @@ function kfPose(sk, cfg, s) {
   if (B.relY) py += maxPelvisY(sk, r.pelvis, K.P[0], K.P[2], B.relY, V3(sxOf(B.relY) * 0.09, AH, 0), 0.985);
   let pelvisPos = V3(K.P[0], py, K.P[2] + zOff);
   let P = sk.trunk(pelvisPos, r);
+  if (B.pinChest) {
+    // el pecho no se mueve: la pelvis se enrolla alrededor de él (crunch inverso)
+    const k0 = B.keys[0], h0 = (v) => (v || [0, 0, 0]).map(deg), a0 = h0(k0.rot), b0 = h0(k0.sp);
+    const P0 = sk.trunk(V3(k0.P[0], k0.P[1], k0.P[2] + zOff), { pelvis: qY(a0[1]).multiply(qX(a0[0])).multiply(qZ(a0[2])), lumbar: half(b0[0], b0[1], b0[2]), chest: half(b0[0], b0[1], b0[2]), neck: r.neck, head: r.head });
+    pelvisPos.add(P0.chest.p).sub(P.chest.p); P = sk.trunk(pelvisPos, r);
+  }
   if (B.toeFix != null) { const t = toesFlat(sk, K, P, r, pelvisPos, B.toeFix, zOff, ro[1], shiftOf(K)); P = t.P; pelvisPos = t.pelvisPos; K = t.K; }
   for (const sd of ['L', 'R']) {
     const sx = sxOf(sd);

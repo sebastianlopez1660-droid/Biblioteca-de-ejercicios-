@@ -80,7 +80,7 @@ export function squatPose(sk, cfg, s, cache = {}) {
     const sp = cfg.split, k = cfg._rep ?? 0, up = !!cfg._up;
     const sxOf = (sd) => (sd === 'L' ? 1 : -1);
     const pX = cfg.pelvisX ?? 0;
-    const lm = (sk.LT + sk.LS) * 0.9985;
+    const lm = (sk.LT + sk.LS) * (L.type === 'lat' ? 0.9992 : 0.9985);
     const conf = (F, sv) => {
       const Rs = F === 'L' ? 'R' : 'L';
       const o = { ankle: {}, footQ: {}, toe: { L: 0, R: 0 } };
@@ -128,7 +128,7 @@ export function squatPose(sk, cfg, s, cache = {}) {
     const stn = mv === 'L' ? 'R' : 'L';
     const sxOf = (sd) => (sd === 'L' ? 1 : -1);
     const mtpOf = (sd) => { const m = sk.mtp.clone(); if (sd === 'R') m.x = -m.x; return m; };
-    const lm = (sk.LT + sk.LS) * 0.9985;
+    const lm = (sk.LT + sk.LS) * (L.type === 'lat' ? 0.9992 : 0.9985);
     const reach = (sd, px, pz) => { const dx = ankle[sd].x - (px + 0.09 * sxOf(sd)), dz = pz - ankle[sd].z; return ankle[sd].y + Math.sqrt(Math.max(lm * lm - dx * dx - dz * dz, 0.01)); };
     const toeQ = (sd, t) => qY(sxOf(sd) * deg(t));
     const pitched = (sd, mx, mz, pDeg) => { const q = qX(deg(pDeg)).multiply(toeQ(sd, 4)); return { q, a: V3(mx, 0.018, mz).sub(rot(q, mtpOf(sd))) }; };
@@ -140,10 +140,11 @@ export function squatPose(sk, cfg, s, cache = {}) {
     if (L.type === 'lat') {
       footQ[stn] = toeQ(stn, 10); ankle[stn] = V3(L.xS, sk.ANKLE_H, -0.065);
       footQ[mv] = toeQ(mv, 20);
-      ankle[mv] = V3(L.xS + 0.18, sk.ANKLE_H, -0.065).lerp(V3(L.xM, sk.ANKLE_H, -0.065), u); ankle[mv].y += lift(u);
-      px = lerp(L.xS + 0.09, L.pxBot, 0.5 * u + 0.5 * v); pz = lerp(0, L.pzBot, smooth(s));
-      const y0 = reach(stn, L.xS + 0.09, 0) - 0.004, y1 = Math.min(reach(stn, L.pxBot, L.pzBot) - 0.004, sk.ANKLE_H + lm);
-      y = smin(lerp(y0, y1, smooth(s)), smin(reach(stn, px, pz) - 0.004, reach(mv, px, pz) + (1 - u) * 0.6 - 0.01));
+      // el pie llega al suelo cuando la cadera ya va a mitad de camino: así la pierna que se queda sigue estirada
+      const ul = smooth(clamp(s / 0.7, 0, 1));
+      ankle[mv] = V3(L.xS + 0.18, sk.ANKLE_H, -0.065).lerp(V3(L.xM, sk.ANKLE_H, -0.065), ul); ankle[mv].y += lift(ul);
+      px = lerp(L.xS + 0.09, L.pxBot, smooth(s)); pz = lerp(0, L.pzBot, smooth(s));
+      y = smin(reach(stn, px, pz) - 0.001, reach(mv, px, pz) + (1 - ul) * 0.6 - 0.006, 90);
     } else {
       const Z0 = (L.z0 ?? 0) + (L.walk ? k * (L.zF - L.zR + 0.15) : 0);
       const zF = Z0 + L.zF, zR = Z0 + L.zR, pzB = Z0 + L.pz;

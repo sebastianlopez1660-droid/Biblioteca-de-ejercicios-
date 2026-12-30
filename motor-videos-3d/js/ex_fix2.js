@@ -233,3 +233,8 @@ for (const c of ['CO-ARO-004', 'TS-DEL-013', 'TS-PRV-001', 'TS-EMP-010', 'TS-VER
     captions: { intro: 'Boca arriba, rodillas flexionadas y bastón agarrado con las dos manos',
       reps: [['El brazo sano empuja el bastón y sube al operado', 'Baja lento, sin soltar el control'], ['Como máximo, brazos hacia el techo; nunca hacia atrás', 'El brazo operado va relajado'], ['Detente antes si hay dolor', 'Usa solo el rango que autorice tu cirujano']],
       orbit: ['Sube con ayuda', 'Manguito rotador: músculos implicados', 'Baja despacio'] } }; }
+// crunch inverso: cabeza, hombros y brazos quietos sobre la colchoneta; solo se mueven piernas y pelvis
+{ const d = EXERCISES['CO-FLE-009'], f = d.cfg.free, [a, b] = f.keys, arm = { hL: [0.34, 0.045, 0.10], hR: [-0.34, 0.045, 0.10], eL: [1, 0.2, 0], eR: [-1, 0.2, 0], pL: [0, -1, 0, 0, 0, 1], pR: [0, -1, 0, 0, 0, 1], aL: undefined, aR: undefined };
+  const cl = (o) => { const q = { ...o, ...arm }; delete q.aL; delete q.aR; return q; };
+  EXERCISES['CO-FLE-009'] = { ...d, cfg: { ...d.cfg, free: { ...f, cont: false, pinChest: true, keys: [cl({ ...a, sp: [0, 0, 0], nk: [1.5, 0] }), cl({ ...b, P: a.P, rot: [-122, 0, 0], sp: [32, 0, 0], nk: [1.5, 0] })] } } }; }
+for (const c of BANCO) EXERCISES[c].cfg.free.keys.forEach((k, i) => { k.nk = [c === 'TS-PEC-008' ? [22, 30][i] : k.nk[0] + ({ 'TS-TRI-003': 2.5, 'TS-PEC-001': 3.5 }[c] ?? 5), 0]; }); // la cabeza se apoya sobre el banco, sin hundirse
