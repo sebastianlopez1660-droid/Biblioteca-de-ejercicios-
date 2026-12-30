@@ -302,6 +302,22 @@ function supine(sk, cfg, s, cache) {
       const sx = sxOf(sd);
       armTo(sk, P, sd, V3(sx * 0.29, 0.04, B.at[2] + 0.50), V3(sx * 1, 0.2, 0), V3(0, -1, 0), V3(sx * 0.05, 0, 1));
     }
+  } else if (am === 'cross') {
+    // brazos cruzados sobre el pecho, cada mano hacia el hombro contrario (la derecha por encima); acompañan al tronco
+    const X = B.cross ?? {};
+    const C = (x, y, z) => sk.chestPoint(P, V3(x, y, z)), D = (x, y, z) => rot(P.chest.q, V3(x, y, z)).normalize();
+    for (const sd of sides) {
+      const sx = sxOf(sd), up = sd === 'R' ? 1 : 0;
+      const w = X.w ?? [-0.035, 1.295, 0.138], f = X.f ?? [-1, 0.62, -0.34], e = X.e ?? [1.2, -1, 0.1];
+      armTo(sk, P, sd, C(sx * w[0], w[1] - up * (X.dy ?? 0.03), w[2] + up * (X.dz ?? 0.040)), D(sx * e[0], e[1], e[2]), D(sx * (X.p ?? [0, 0])[0], 0, -1), D(sx * f[0], f[1], f[2]));
+    }
+  } else if (am === 'bandHold') {
+    // manos sobre la cadera, sujetando la banda a los lados
+    const X = B.hold ?? {}, L = (x, y, z) => P.pelvis.p.clone().add(rot(P.pelvis.q, V3(x, y, z))), D = (x, y, z) => rot(P.pelvis.q, V3(x, y, z)).normalize();
+    for (const sd of sides) {
+      const sx = sxOf(sd), g = X.g ?? [0.158, 0.012, 0.150], ax = X.ax ?? [-1, 0.35, 0.75], pm = X.pm ?? [0, -0.35, -1], e = X.e ?? [1, 0.1, -0.35];
+      gripTo(sk, P, sd, L(sx * g[0], g[1], g[2]), D(sx * ax[0], ax[1], ax[2]), D(sx * pm[0], pm[1], pm[2]), D(sx * e[0], e[1], e[2]));
+    }
   } else if (am === 'bar' || am === 'db') {
     // carga sobre la cadera
     const pq = P.pelvis.q;
