@@ -1340,6 +1340,7 @@ function kfPose(sk, cfg, s) {
   if (B.loop) K = kfAll(KEYS, ((cfg._t ?? 0) / B.loop) % 1);
   else if (cfg._kind === 'rep' && cfg._up && B.up) K = kfAll(B.up, 1 - s);
   else K = kfAll(KEYS, s);
+  if (B.fn) K = { ...K, ...B.fn(s) }; // recorrido continuo definido por una función (sin paradas entre claves)
   if (B.alt && ((cfg._rep ?? 0) % 2 === 1) && cfg._kind === 'rep') K = kfMirror(K);
   const zOff = (B.travel ?? 0) * Math.min(cfg._rep ?? 0, B.travelMax ?? 9);
   const ro = (K.rot || [0, 0, 0]).map(deg), sp = (K.sp || [0, 0, 0]).map(deg), nk = (K.nk || [0, 0]).map(deg);
