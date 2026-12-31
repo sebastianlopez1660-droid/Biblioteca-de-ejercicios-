@@ -310,3 +310,21 @@ EXERCISES['TS-TRA-004'].frame = { dist: 4.15, ty: 1.12, tz: 0.05, distLow: 4.0, 
 { const d = EXERCISES['TS-TRA-005'], f = d.cfg.free; EXERCISES['TS-TRA-005'] = { ...d, cfg: { ...d.cfg, fist: true, free: { ...f, keys: f.keys.map((k, i) => ({ ...k, hL: i ? [0.36, 0.852, 0.112] : [0.36, 0.527, 0.19], hR: i ? [-0.36, 0.852, 0.112] : [-0.36, 0.527, 0.19], pL: [k.pL[0], k.pL[1], k.pL[2], -1, 0, 0], pR: [k.pR[0], k.pR[1], k.pR[2], 1, 0, 0] })) } } }; }
 EXERCISES['TS-TRA-005'].frame = { ...EXERCISES['TS-TRA-005'].frame, dist: 3.95, distLow: 3.95, ty: 0.84, tyLow: 0.84 };
 { const d = EXERCISES['TS-TRA-005'], r = d.captions.reps; EXERCISES['TS-TRA-005'] = { ...d, captions: { ...d.captions, reps: [['Agarre prono: tira hacia la parte alta del abdomen', r[0][1]], ...r.slice(1)] } }; }
+// agarre prono en el resto (31-dic): gripFix giraba la mano media vuelta alrededor de la barra y quedaba en supino, con los pulgares hacia fuera
+export const PRONO = ['TS-EMP-005', 'TS-EMP-007', 'TS-TRA-003', 'TS-TRA-013', 'TS-HOR-001', 'TS-HOR-002', 'TS-HOR-012', 'TS-VER-004', 'TS-VER-006', 'TS-VER-011', 'TS-ESP-002', 'TS-TPZ-001', 'TS-TPZ-003', 'TS-TPZ-005', 'TS-TPZ-008', 'TS-TPZ-010', 'TS-TPZ-012', 'TS-TPZ-013', 'TS-TRI-001', 'TS-TRI-003', 'TS-TRI-008', 'TS-TRI-009', 'TS-TRI-012', 'TS-ANT-010', 'TS-ESC-008', 'PR-MRO-014', 'TS-ANT-002', 'TS-ANT-006', 'TS-ANT-009', 'MO-ESC-006', 'TS-MHO-002'];
+for (const c of PRONO) { const d = EXERCISES[c], f = d.cfg.free; if (!f) { console.warn('sin free', c); continue; }
+  EXERCISES[c] = { ...d, cfg: { ...d.cfg, fist: true, free: { ...f, thumb: { L: -1, R: -1 }, _thumb: undefined, _fixed: false, _gts: undefined } } }; }
+{ // manos por detrás o antebrazo como motor: la muñeca queda fija y la barra gira alrededor (a = grados)
+  const G = (W, py, pz, k) => { const F = [0, pz, -py], g = [W[0], W[1] + 0.098 * F[1] + 0.006 * py, W[2] + 0.098 * F[2] + 0.006 * pz], s = k === 'L' ? 1 : -1; return { ['h' + k]: [g[0] * s, g[1], g[2]], ['p' + k]: [0, py, pz, s, 0, 0] }; };
+  const D = Math.PI / 180, both = (W, py, pz) => ({ ...G(W, py, pz, 'L'), ...G(W, py, pz, 'R') });
+  const set = (c, fn) => { const d = EXERCISES[c], f = d.cfg.free; EXERCISES[c] = { ...d, cfg: { ...d.cfg, free: { ...f, keys: f.keys.map(fn), _norm: false } } }; };
+  set('TS-TPZ-010', (k, i) => ({ ...k, hL: [0.24, i ? 0.838 : 0.763, -0.13], hR: [-0.24, i ? 0.838 : 0.763, -0.13], pL: [0, 0, -1, 1, 0, 0], pR: [0, 0, -1, -1, 0, 0] }));
+  { const d = EXERCISES['TS-ANT-006'], f = d.cfg.free, [k0] = f.keys; EXERCISES['TS-ANT-006'] = { ...d, cfg: { ...d.cfg, free: { ...f, keys: [0, 0.25, 0.5, 0.75, 1].map((u) => { const a = (-12 + 67 * u) * D; return { ...k0, u, ...both([0.235, 0.856, -0.105], Math.sin(a), -Math.cos(a)) }; }), _norm: false } } }; }
+  set('TS-ANT-002', (k, i) => { const a = (i ? 40 : -45) * D; return { ...k, ...both([0.16, 0.6, 0.46], -Math.cos(a), Math.sin(a)) }; });
+  const roll = (a, k) => G([0.12, 1.33, 0.52], -Math.cos(a * D), Math.sin(a * D), k);
+  set('TS-ANT-009', (k, i) => ({ ...k, ...roll(i % 2 ? 28 : -18, 'L'), ...roll(i % 2 ? -18 : 28, 'R') }));
+}
+{ // jalón agarre ancho: mismo criterio de Sebastian que el jalón al pecho (barra a la clavícula, codos un poco atrás)
+  const d = EXERCISES['TS-VER-004'], f = d.cfg.free, [a, b] = f.keys, J = EXERCISES['TS-TRA-004'].cfg.free.keys, W = (k, x) => ({ ...k, hL: [x, k.hL[1], k.hL[2]], hR: [-x, k.hR[1], k.hR[2]], shr: k.shr, shz: k.shz });
+  EXERCISES['TS-VER-004'] = { ...d, cfg: { ...d.cfg, free: { ...f, thumb: undefined, keys: J.map((k) => W(k, 0.48)), _norm: false } } }; }
+{ const d = EXERCISES['TS-VER-004'], r = d.captions.reps; EXERCISES['TS-VER-004'] = { ...d, captions: { ...d.captions, intro: 'Sentado con los muslos fijos y agarre prono ancho en la barra', reps: [['Tira de la barra hasta la clavícula', r[0][1]], ...r.slice(1)] } }; }
