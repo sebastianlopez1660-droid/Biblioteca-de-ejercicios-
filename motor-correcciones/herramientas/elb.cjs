@@ -1,0 +1,8 @@
+// node elb.cjs ROOT CODES : codo, muñeca, pulgar y alcance en 5 posiciones
+const path=require('path'),fs=require('fs'),http=require('http');const {chromium}=require('playwright');const ROOT=process.argv[2];const C=process.argv.slice(3);
+const T={'.html':'text/html','.js':'text/javascript','.json':'application/json'};
+(async()=>{const s=http.createServer((q,p)=>{const f=path.join(ROOT,q.url==='/'?'/index.html':q.url.split('?')[0]);if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){p.writeHead(404);return p.end()}p.writeHead(200,{'Content-Type':T[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(p)});await new Promise(r=>s.listen(0,r));
+const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const pg=await b.newPage();await pg.goto(`http://localhost:${s.address().port}/`);await pg.waitForFunction('window.ENGINE_READY===true',null,{timeout:60000});
+for(const c of C){try{const r=await pg.evaluate(c=>{const {rig,THREE}=ENGINE;ENGINE.setup(c);const o=[];for(const s of [0,.25,.5,.75,1]){ENGINE.render(0,{s,act:0,reveal:1,noOverlay:true,cam:{az:0,el:6}});const m=rig.meshes,S=m.upperarm_L.position,E=m.forearm_L.position,W=m.handgrip_L.position,q=m.handgrip_L.quaternion;const V=(x,y,z)=>new THREE.Vector3(x,y,z).applyQuaternion(q);const a=S.clone().sub(E),f=W.clone().sub(E);const g=V(-.006,-.098,0).add(W);
+o.push([Math.round(a.angleTo(f)*57.3),Math.round(V(0,-1,0).angleTo(f)*57.3),+V(0,0,1).x.toFixed(1),g.toArray().map(v=>Math.round(v*1000)).join('/')].join(' '))}return o},c);console.log(c,r.join(' | '))}catch(e){console.log(c,'ERR',e.message.slice(0,150))}}
+await b.close();s.close()})().catch(e=>{console.error(e);process.exit(1)});
