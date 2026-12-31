@@ -265,3 +265,9 @@ for (const [c, [x, y, ex, ey, ez, tx, ty, tz]] of Object.entries({"TS-EMP-006": 
 // hip thrust sin barra: brazos cruzados sobre el pecho (Sebastian: a los costados sobre el banco se veían raros); con banda, las manos la sujetan en la cadera
 for (const c of ['TI-HIP-001', 'TI-HIP-003']) { const d = EXERCISES[c]; EXERCISES[c] = { ...d, cfg: { ...d.cfg, hands: ['open', 'open'], free: { ...d.cfg.free, arms: 'cross' } } }; }
 { const d = EXERCISES['TI-HIP-004']; EXERCISES['TI-HIP-004'] = { ...d, cfg: { ...d.cfg, hands: ['grip', 'grip'], free: { ...d.cfg.free, arms: 'bandHold' } } }; }
+// remo con barra: tronco más inclinado (unos 37° del suelo) y quieto, cadera atrás, y la barra sube hasta la parte baja del pecho, no al abdomen
+{ const d = EXERCISES['TS-TRA-005'], f = d.cfg.free, [a, b] = f.keys, base = { P: [0, -0.075, -0.20], rot: [61, 0, 0], sp: [-4, 0, 0], nk: [-3, 0] };
+  EXERCISES['TS-TRA-005'] = { ...d, cfg: { ...d.cfg, free: { ...f, keys: [
+    { ...a, ...base, hL: [0.25, 0.505, 0.215], hR: [-0.25, 0.505, 0.215], eL: [0.35, 0, -1], eR: [-0.35, 0, -1] },
+    { ...b, ...base, hL: [0.25, 0.915, 0.187], hR: [-0.25, 0.915, 0.187], eL: [0.35, 0.6, -0.8], eR: [-0.35, 0.6, -0.8] }] } },
+    captions: { ...d.captions, intro: 'Tronco bien inclinado, rodillas flexionadas y barra colgando' } }; }
