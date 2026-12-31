@@ -293,3 +293,20 @@ verPrincipal('TI-PMU-001', { front: { az: -160, el: 7 } }); // repeticiones cort
 verPrincipal('TS-TRI-005', {}, { triceps: 1.45 });
 verPrincipal('TS-TRA-005', { f34: { az: -140, el: 7 } }); // el lateral queda igual: ahí se ve la barra en la parte alta del abdomen
 verPrincipal('TI-PUE-006', { f34: { az: -46, el: 5 }, side: { az: -74, el: 5 } });
+// jalón al pecho (Sebastian, 31-dic): la barra baja hasta la clavícula y los codos terminan un poco por detrás del tronco
+{ const d = EXERCISES['TS-TRA-004'], f = d.cfg.free, [a, b] = f.keys, X = 0.43, h = (y, z) => ({ hL: [X, y, z], hR: [-X, y, z], pL: [0, 0, 1, -1, 0, 0], pR: [0, 0, 1, 1, 0, 0] });
+  const B = { ...b, shz: -0.02, shr: -0.01, ...h(1.03, -0.017), eL: [1, -1, 0.05], eR: [-1, -1, 0.05] };
+  EXERCISES['TS-TRA-004'] = { ...d, cfg: { ...d.cfg, fist: true, free: { ...f, keys: [
+    { ...a, shz: 0, shr: 0, ...h(1.6, 0.06) },
+    { ...a, u: 0.6, rot: [-10.5, 0, 0], nk: [-4, 0], shz: -0.012, shr: -0.006, ...h(1.235, 0.065), eL: [1, -0.6, 0], eR: [-1, -0.6, 0] }, B] } },
+    captions: { ...d.captions, intro: 'Muslos fijos y agarre prono: palmas al frente, manos algo más abiertas que los hombros', reps: [['Agarre prono: tira de la barra hasta la clavícula', d.captions.reps[0][1]], [d.captions.reps[1][0], 'Lleva los codos abajo y un poco atrás'], d.captions.reps[2]] } }; }
+verPrincipal('TS-TRA-004', { side: { az: -118, el: 5 } });
+EXERCISES['TS-TRA-004'].frame = { dist: 4.15, ty: 1.12, tz: 0.05, distLow: 4.0, tyLow: 1.10 };
+// fondos en banco (Sebastian, 31-dic): las manos quedaban en el aire (el brazo no alcanzaba); ahora toda la palma apoya en el banco
+{ const d = EXERCISES['TS-TRI-005'], f = d.cfg.free, [a, b] = f.keys, W = [0.235, 0.482, -0.35], g = [0.72, 0, 0.69], ft = { L: [0.12, 0.08, 0.595, -10, 8], R: [-0.12, 0.08, 0.595, -10, -8] };
+  const h = { hL: W, hR: [-W[0], W[1], W[2]], pL: [0, -1, 0, ...g], pR: [0, -1, 0, -g[0], g[1], g[2]] };
+  EXERCISES['TS-TRI-005'] = { ...d, cfg: { ...d.cfg, free: { ...f, keys: [{ ...a, P: [0, 0.535, -0.12], ...ft, ...h }, { ...b, P: [0, 0.33, -0.095], ...ft, ...h }] }, items: [{ kind: 'box', h: 0.45, w: 0.95, d: 0.40, z: -0.45 }] }, frame: { dist: 4.2, ty: 0.75, tz: 0.06, distLow: 3.9, tyLow: 0.62 }, captions: { ...d.captions, intro: 'Palmas apoyadas en el borde de un banco y pies apoyados delante' } }; }
+// remo con barra: agarre prono (dorso de la mano al frente, pulgares hacia dentro)
+{ const d = EXERCISES['TS-TRA-005'], f = d.cfg.free; EXERCISES['TS-TRA-005'] = { ...d, cfg: { ...d.cfg, fist: true, free: { ...f, keys: f.keys.map((k, i) => ({ ...k, hL: i ? [0.36, 0.852, 0.112] : [0.36, 0.527, 0.19], hR: i ? [-0.36, 0.852, 0.112] : [-0.36, 0.527, 0.19], pL: [k.pL[0], k.pL[1], k.pL[2], -1, 0, 0], pR: [k.pR[0], k.pR[1], k.pR[2], 1, 0, 0] })) } } }; }
+EXERCISES['TS-TRA-005'].frame = { ...EXERCISES['TS-TRA-005'].frame, dist: 3.95, distLow: 3.95, ty: 0.84, tyLow: 0.84 };
+{ const d = EXERCISES['TS-TRA-005'], r = d.captions.reps; EXERCISES['TS-TRA-005'] = { ...d, captions: { ...d.captions, reps: [['Agarre prono: tira hacia la parte alta del abdomen', r[0][1]], ...r.slice(1)] } }; }

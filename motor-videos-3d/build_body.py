@@ -234,6 +234,25 @@ def hand_grip_shape():
     S_cap(sh, (-0.010, -0.036, 0.036), (-0.032, -0.080, 0.034), 0.0105, 0.010)  # pulgar
     return sh
 
+def hand_fist_shape():
+    """Mano cerrada con dedos y pulgar visibles: dorso en +x, palma en -x, barra en (-0.006, -0.098)."""
+    sh = Shape()
+    S_sphere(sh, (0, 0, 0), R_WRI - EPS)
+    S_rcone(sh, (0.0, -0.012, 0.0), (0.006, -0.055, 0.0), 0.022, 0.017, 0.012)
+    S_box(sh, (0.008, -0.056, 0.0), (0.012, 0.030, 0.038), 0.011, 0.014)
+    S_ell(sh, (-0.006, -0.040, 0.022), (0.015, 0.028, 0.016), 0.012)   # base del pulgar
+    S_ell(sh, (-0.004, -0.042, -0.022), (0.013, 0.028, 0.014), 0.012)  # borde del meñique
+    for z, r in ((0.0300, 0.0097), (0.0101, 0.0101), (-0.0098, 0.0098), (-0.0289, 0.0088)):
+        R = 0.0165 + r
+        pts = [(-0.006 + R * math.cos(math.radians(a)), -0.098 + R * math.sin(math.radians(a)), z) for a in (22, -35, -85, -135, -180, -207)]
+        S_cap(sh, (0.012, -0.066, z * 0.95), pts[0], r, 0.004)
+        S_sphere(sh, (pts[0][0] + 0.001, pts[0][1] + 0.002, z), r * 1.12, 0.004)  # nudillo
+        for a, b in zip(pts, pts[1:]): S_cap(sh, a, b, r, 0.0015)
+    S_cap(sh, (-0.008, -0.034, 0.034), (-0.026, -0.058, 0.043), 0.0115, 0.010)  # pulgar
+    S_cap(sh, (-0.026, -0.058, 0.043), (-0.035, -0.074, 0.018), 0.0102, 0.004)
+    S_cap(sh, (-0.035, -0.074, 0.018), (-0.036, -0.075, 0.002), 0.0092, 0.004)
+    return sh
+
 def head_shape():
     sh = Shape()
     S_sphere(sh, (0, 0, 0), R_NECKTOP - EPS)
@@ -508,6 +527,8 @@ def main(out_path):
     fash = forearm_shape();  rigid('forearm', fash, 0.0024, 6000, heads_forearm(fash), lambda s: J['elbow_' + s])
     rigid('handopen', hand_open_shape(), 0.0016, 5000, [], lambda s: J['wrist_' + s])
     rigid('handgrip', hand_grip_shape(), 0.0018, 4000, [], lambda s: J['wrist_' + s])
+
+    rigid('handfist', hand_fist_shape(), 0.0011, 9000, [], lambda s: J['wrist_' + s])
 
     hsh = head_shape()
     v, n, f = build_mesh(hsh, 0.0022, target_tris=14000, label='head')

@@ -144,6 +144,7 @@ function setup(code) {
   if (def.grow) levels._grow = def.grow;
   rig.setMuscles(levels);
   const [hl, hr] = gripModes(cfg.arms, cfg);
+  rig.fist = !!(def.cfg && def.cfg.fist);
   rig.setHands(hl, hr);
 
   // geometría específica

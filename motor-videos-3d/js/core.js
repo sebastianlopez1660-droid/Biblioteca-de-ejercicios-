@@ -314,9 +314,11 @@ export class Rig {
   setHands(l, r) {
     this.handL = l; this.handR = r;
     this.meshes.handopen_L.visible = l === 'open';
-    this.meshes.handgrip_L.visible = l === 'grip';
+    this.meshes.handgrip_L.visible = l === 'grip' && !this.fist;
+    if (this.meshes.handfist_L) this.meshes.handfist_L.visible = l === 'grip' && !!this.fist;
     this.meshes.handopen_R.visible = r === 'open';
-    this.meshes.handgrip_R.visible = r === 'grip';
+    this.meshes.handgrip_R.visible = r === 'grip' && !this.fist;
+    if (this.meshes.handfist_R) this.meshes.handfist_R.visible = r === 'grip' && !!this.fist;
   }
   setMuscles(levels) {
     for (const name in this.meshes) {
@@ -343,6 +345,7 @@ export class Rig {
       set(this.meshes['forearm_' + s], P['forearm_' + s]);
       set(this.meshes['handopen_' + s], P['hand_' + s]);
       set(this.meshes['handgrip_' + s], P['hand_' + s]);
+      if (this.meshes['handfist_' + s]) set(this.meshes['handfist_' + s], P['hand_' + s]);
     }
   }
 }
