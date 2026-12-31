@@ -271,3 +271,7 @@ for (const c of ['TI-HIP-001', 'TI-HIP-003']) { const d = EXERCISES[c]; EXERCISE
     { ...a, ...base, hL: [0.25, 0.505, 0.215], hR: [-0.25, 0.505, 0.215], eL: [0.35, 0, -1], eR: [-0.35, 0, -1] },
     { ...b, ...base, hL: [0.25, 0.915, 0.187], hR: [-0.25, 0.915, 0.187], eL: [0.35, 0.6, -0.8], eR: [-0.35, 0.6, -0.8] }] } },
     captions: { ...d.captions, intro: 'Tronco bien inclinado, rodillas flexionadas y barra colgando' } }; }
+// remo con barra: el tirón termina con el codo cerca de 90° y el antebrazo casi vertical (Sebastian: más flexión se ve forzada); la barra llega a la parte alta del abdomen
+{ const d = EXERCISES['TS-TRA-005'], f = d.cfg.free, [a, b] = f.keys, tx = (t) => t.replace('Tira de la barra hacia la parte baja del pecho', 'Tira de la barra hacia la parte alta del abdomen').replace('Tira hacia el pecho', 'Tira hacia el abdomen');
+  EXERCISES['TS-TRA-005'] = { ...d, cfg: { ...d.cfg, free: { ...f, keys: [{ ...a, hL: [0.29, 0.505, 0.215], hR: [-0.29, 0.505, 0.215] }, { ...b, hL: [0.29, 0.768, 0.025], hR: [-0.29, 0.768, 0.025], eL: [0.5, 0.6, -0.8], eR: [-0.5, 0.6, -0.8] }] } },
+    captions: { ...d.captions, reps: d.captions.reps.map((r) => r.map(tx)), orbit: d.captions.orbit.map(tx) } }; }
