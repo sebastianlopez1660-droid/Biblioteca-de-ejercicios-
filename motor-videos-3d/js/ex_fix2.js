@@ -275,3 +275,10 @@ for (const c of ['TI-HIP-001', 'TI-HIP-003']) { const d = EXERCISES[c]; EXERCISE
 { const d = EXERCISES['TS-TRA-005'], f = d.cfg.free, [a, b] = f.keys, tx = (t) => t.replace('Tira de la barra hacia la parte baja del pecho', 'Tira de la barra hacia la parte alta del abdomen').replace('Tira hacia el pecho', 'Tira hacia el abdomen');
   EXERCISES['TS-TRA-005'] = { ...d, cfg: { ...d.cfg, free: { ...f, keys: [{ ...a, hL: [0.29, 0.505, 0.215], hR: [-0.29, 0.505, 0.215] }, { ...b, hL: [0.29, 0.768, 0.025], hR: [-0.29, 0.768, 0.025], eL: [0.5, 0.6, -0.8], eR: [-0.5, 0.6, -0.8] }] } },
     captions: { ...d.captions, reps: d.captions.reps.map((r) => r.map(tx)), orbit: d.captions.orbit.map(tx) } }; }
+// remo con barra: la barra termina pegada a la parte alta del abdomen (bajo las costillas, no en la pelvis) sin cerrar el codo: agarre algo más abierto y escápulas juntas arriba
+{ const d = EXERCISES['TS-TRA-005'], f = d.cfg.free, [a, b] = f.keys;
+  EXERCISES['TS-TRA-005'] = { ...d, cfg: { ...d.cfg, free: { ...f, keys: [{ ...a, hL: [0.35, 0.527, 0.205], hR: [-0.35, 0.527, 0.205], shr: 0, shz: 0 }, { ...b, hL: [0.35, 0.833, 0.066], hR: [-0.35, 0.833, 0.066], eL: [0.6, 0.5, -0.8], eR: [-0.6, 0.5, -0.8], shr: 0, shz: -0.03 }] } } }; }
+// cámara a la altura de la barra: vista desde arriba, la barra se proyectaba más abajo (parecía llegar a la pelvis)
+{ const d = EXERCISES['TS-TRA-005']; EXERCISES['TS-TRA-005'] = { ...d, frame: { ...d.frame, ty: 0.88, tyLow: 0.88 }, views: { ...d.views, f34: { az: -55, el: 3 }, side: { az: -90, el: 0 }, front: { az: -25, el: 4 }, back34: { az: -150, el: 8 } } }; }
+{ const d = EXERCISES['TS-TRA-005'], f = d.cfg.free, [a, b] = f.keys, base = { rot: [55, 0, 0], P: [0, -0.075, -0.185] };
+  EXERCISES['TS-TRA-005'] = { ...d, cfg: { ...d.cfg, free: { ...f, keys: [{ ...a, ...base, hL: [0.35, 0.565, 0.19], hR: [-0.35, 0.565, 0.19] }, { ...b, ...base, hL: [0.35, 0.876, 0.096], hR: [-0.35, 0.876, 0.096], eL: [0.6, 0.5, -0.8], eR: [-0.6, 0.5, -0.8] }] } } }; }
