@@ -141,6 +141,7 @@ function setup(code) {
   const levels = {};
   for (const n of def.secondary) for (const gname of GROUPS[n]) levels[gname] = 1;
   for (const n of def.primary) for (const gname of GROUPS[n]) levels[gname] = 2;
+  if (def.grow) levels._grow = def.grow;
   rig.setMuscles(levels);
   const [hl, hr] = gripModes(cfg.arms, cfg);
   rig.setHands(hl, hr);

@@ -231,7 +231,8 @@ export function setMuscleHeads(mat, heads, levels) {
   for (const h of heads) {
     const lv = levels[h.group] || 0;
     if (!lv || n >= MAXH) continue;
-    const [a, b, c] = h.r;
+    const gr = (levels._grow || {})[h.group] || 1; // def.grow: agranda la zona pintada para que se vea en el video
+    const [a, b, c] = h.r.map((x) => x * gr);
     U.uHC.value[n].set(...h.c);
     U.uHX.value[n].set(h.X[0] / a, h.X[1] / a, h.X[2] / a);
     U.uHY.value[n].set(h.Y[0] / b, h.Y[1] / b, h.Y[2] / b);

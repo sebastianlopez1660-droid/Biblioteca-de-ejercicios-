@@ -282,3 +282,14 @@ for (const c of ['TI-HIP-001', 'TI-HIP-003']) { const d = EXERCISES[c]; EXERCISE
 { const d = EXERCISES['TS-TRA-005']; EXERCISES['TS-TRA-005'] = { ...d, frame: { ...d.frame, ty: 0.88, tyLow: 0.88 }, views: { ...d.views, f34: { az: -55, el: 3 }, side: { az: -90, el: 0 }, front: { az: -25, el: 4 }, back34: { az: -150, el: 8 } } }; }
 { const d = EXERCISES['TS-TRA-005'], f = d.cfg.free, [a, b] = f.keys, base = { rot: [55, 0, 0], P: [0, -0.075, -0.185] };
   EXERCISES['TS-TRA-005'] = { ...d, cfg: { ...d.cfg, free: { ...f, keys: [{ ...a, ...base, hL: [0.35, 0.565, 0.19], hR: [-0.35, 0.565, 0.19] }, { ...b, ...base, hL: [0.35, 0.876, 0.096], hR: [-0.35, 0.876, 0.096], eL: [0.6, 0.5, -0.8], eR: [-0.6, 0.5, -0.8] }] } } }; }
+// REGLA (Sebastian, 31-dic): el músculo principal se tiene que ver en todo el tramo del Reel (vistas f34 y side).
+// Músculos de la parte de atrás: las dos primeras vistas van desde atrás (POST) o, boca arriba, bajas y desde los pies (SUPG).
+const verPrincipal = (c, views, grow) => { const d = EXERCISES[c]; EXERCISES[c] = { ...d, views: { ...d.views, ...views }, grow: { ...d.grow, ...grow } }; };
+const POST = { f34: { az: -142, el: 7 }, side: { az: -112, el: 5 } }, SUPG = { f34: { az: -46, el: 1.5 }, side: { az: -72, el: 1.5 } }, GL = { gluteo_mayor: 1.35, gluteo_medio: 1.2 };
+for (const c of ['TS-TRA-004', 'TI-PMU-001', 'TS-TRI-005']) verPrincipal(c, POST, {});
+for (const c of ['TI-HIP-002', 'TI-PUE-006']) verPrincipal(c, SUPG, GL);
+verPrincipal('TI-HIP-002', { side: { az: -84, el: 1.5 } }); // de lado exacto los discos se vuelven transparentes
+verPrincipal('TI-PMU-001', { front: { az: -160, el: 7 } }); // repeticiones cortas: la tercera vista también entra en el Reel
+verPrincipal('TS-TRI-005', {}, { triceps: 1.45 });
+verPrincipal('TS-TRA-005', { f34: { az: -140, el: 7 } }); // el lateral queda igual: ahí se ve la barra en la parte alta del abdomen
+verPrincipal('TI-PUE-006', { f34: { az: -46, el: 5 }, side: { az: -74, el: 5 } });
