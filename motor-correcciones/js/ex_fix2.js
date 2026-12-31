@@ -328,3 +328,23 @@ for (const c of PRONO) { const d = EXERCISES[c], f = d.cfg.free; if (!f) { conso
   const d = EXERCISES['TS-VER-004'], f = d.cfg.free, [a, b] = f.keys, J = EXERCISES['TS-TRA-004'].cfg.free.keys, W = (k, x) => ({ ...k, hL: [x, k.hL[1], k.hL[2]], hR: [-x, k.hR[1], k.hR[2]], shr: k.shr, shz: k.shz });
   EXERCISES['TS-VER-004'] = { ...d, cfg: { ...d.cfg, free: { ...f, thumb: undefined, keys: J.map((k) => W(k, 0.48)), _norm: false } } }; }
 { const d = EXERCISES['TS-VER-004'], r = d.captions.reps; EXERCISES['TS-VER-004'] = { ...d, captions: { ...d.captions, intro: 'Sentado con los muslos fijos y agarre prono ancho en la barra', reps: [['Tira de la barra hasta la clavícula', r[0][1]], ...r.slice(1)] } }; }
+{ // movilidad con bastón (Sebastian, 31-dic: parecía una luxación): brazos estirados en un arco alrededor del hombro, sin pasar el bastón hasta abajo por detrás
+  const D = Math.PI / 180;
+  const arc = (c, { X, a0, a1, up, n = 8 }, o) => { const d = EXERCISES[c], f = d.cfg.free, k0 = f.keys[0];
+    const keys = Array.from({ length: n + 1 }, (_, i) => { const u = i / n, t = a0 + (a1 - a0) * u, a = t * D, dx = X - 0.185, r = Math.sqrt(0.645 ** 2 - dx * dx);
+      const e = Math.max(0, Math.min(1, (t - 60) / 120)), shr = up * e * e * (3 - 2 * e), y = 1.43 + shr - r * Math.cos(a), z = -0.03 + r * Math.sin(a), p = [0, -Math.sin(a), -Math.cos(a)];
+      return { ...k0, u, hL: [X, y, z], hR: [-X, y, z], eL: [0.8, 0.6 * p[1], 0.6 * p[2]], eR: [-0.8, 0.6 * p[1], 0.6 * p[2]], pL: [...p, 1, 0, 0], pR: [...p, -1, 0, 0], shr, shz: 0 }; });
+    EXERCISES[c] = { ...d, ...o, cfg: { ...d.cfg, free: { ...f, keys, cont: true, _norm: false, _fixed: false, _thumb: undefined, _gts: undefined } } }; };
+  arc('TS-MHO-002', { X: 0.5, a0: 22, a1: 192, up: 0 });
+  arc('MO-ESC-006', { X: 0.42, a0: 18, a1: 178, up: 0.01 });
+}
+{ const ph = { phaseNames: { BAJADA: 'ELEVACIÓN', SUBIDA: 'BAJADA', ARRIBA: 'BASTÓN DELANTE' }, holdLabel: 'BASTÓN ARRIBA' }, orb = (d, a) => ({ ...d.captions.orbit && {}, orbit: [a, 'Movilidad: zona que trabaja', 'Vuelve al frente despacio'] });
+  let d = EXERCISES['TS-MHO-002'];
+  EXERCISES['TS-MHO-002'] = { ...d, ...ph, captions: { ...d.captions, intro: 'De pie, bastón delante de los muslos con agarre prono muy abierto', reps: [
+    ['Eleva el bastón con los brazos estirados', 'Baja al frente por el mismo camino'],
+    ['Arriba, llévalo apenas detrás de la cabeza', 'Sin forzar: para donde el hombro llegue cómodo'],
+    ['Movimiento lento y sin dolor', 'Abdomen firme: la espalda no se arquea']], ...orb(d, 'Bastón arriba') } };
+  d = EXERCISES['MO-ESC-006'];
+  EXERCISES['MO-ESC-006'] = { ...d, ...ph, captions: { ...d.captions, intro: 'De pie, bastón delante de los muslos con agarre prono abierto', ...orb(d, 'Bastón arriba') } };
+  verPrincipal('MO-ESC-006', POST); }
+for (const c of ['TS-MHO-002', 'MO-ESC-006']) EXERCISES[c].frame = { dist: 5.1, ty: 1.28, tz: 0.12, distLow: 4.9, tyLow: 1.25 };
