@@ -144,6 +144,8 @@ function legByAngles(sk, P, sd, flex, knee, plant = 0, abd = 0, hAbd = 0) {
   const A = K.clone().add(rot(shQ, V3(0, -sk.LS * 0.999, 0)));
   const fq = shQ.clone().multiply(qX(deg(plant)));
   sk.leg(P, sd, A, fq, rot(thQ, V3(0, 0, 1)), 0);
+  // con más de 90° de flexión la tibia se daba la vuelta (y el rodillo pasaba al otro lado): usar su giro exacto
+  if (knee > 60) P['shin_' + sd].q.copy(shQ);
 }
 // pierna recta en una dirección dada (mundo)
 function legStraight(sk, P, sd, dir, front, plant = 15) {
@@ -198,7 +200,7 @@ function supine(sk, cfg, s, cache) {
   const r = { pelvis: qX(th - Math.PI / 2), lumbar: qX(deg(B.lumbar ?? 0)), chest: qX(deg(B.chest ?? 0)), neck: qX(neckF), head: qX(neckF * 0.35) };
   const P0 = sk.trunk(V3(), r);
   const c = sk.chestPoint(P0, V3(...B.contact));
-  const pelvisPos = V3(...B.at).sub(c);
+  const pelvisPos = V3(...B.at).sub(c); if (B.rise) pelvisPos.y += B.rise * hipK; // la espalda alta y la cabeza se apoyan en la colchoneta, no la atraviesan
   const P = sk.trunk(pelvisPos, r);
   const load = { mass: 0, fband: [], dyn: {} };
   const t = cfg._t ?? 0;
@@ -321,12 +323,31 @@ function supine(sk, cfg, s, cache) {
   } else if (am === 'bar' || am === 'db') {
     // carga sobre la cadera
     const pq = P.pelvis.q;
-    const c = P.pelvis.p.clone().add(rot(pq, V3(0, am === 'bar' ? -0.035 : -0.075, am === 'bar' ? 0.175 : 0.165)));
+    const c = P.pelvis.p.clone().add(rot(pq, V3(0, am === 'bar' ? -0.035 : (B.dbY ?? -0.075), am === 'bar' ? 0.175 : (B.dbZ ?? 0.165))));
     if (am === 'bar') { load.bar = { p: c, q: ID() }; load.mass = 60; }
     else { load.dbs = [c]; load.dbq = ID(); load.mass = 20; }
     const gx = am === 'bar' ? 0.34 : 0.105;
     for (const sd of sides) {
       const sx = sxOf(sd);
+      if (am === 'db' && B.dbSide) {
+        const X = B.dbSide, c0 = c.clone().add(V3(sx * X.x, X.y, X.z)), S = sk.shoulder(P, sd, V3());
+        if (X.S) S.set(sx * X.S[0], X.S[1], X.S[2]); // hombro apoyado y quieto en el suelo
+        // el codo queda quieto apoyado en el suelo; solo gira el antebrazo y la palma acompaña el extremo de la mancuerna
+        const E = X.E ? V3(sx * X.E[0], X.E[1], X.E[2]) : null;
+        if (E && X.lift) E.y += X.lift * hipK; // el codo acompaña la subida de la cadera despegándose un poco del suelo
+        if (E) E.sub(S).setLength(sk.LUA).add(S); // largo exacto del brazo: así el codo no se mueve ni un milímetro
+        let W;
+        if (E) { const f = c0.clone().sub(E).normalize(); W = E.clone().addScaledVector(f, sk.LFA); }
+        else { // en el aire: el codo cuelga junto al cuerpo
+          const pole = V3(sx * X.e[0], X.e[1], X.e[2]).normalize(); let f = c0.clone().sub(S).normalize();
+          for (let i = 0; i < 6; i++) { W = c0.clone().addScaledVector(f, -0.085); armTo(sk, P, sd, W, pole, V3(-sx, -0.25, 0).normalize(), f); f = P['wrist_' + sd].clone().sub(P['elbow_' + sd]).normalize(); f.x *= 0.4; f.normalize(); }
+          continue;
+        }
+        const f = W.clone().sub(E).normalize(), palm = V3(-sx, -0.25, 0).normalize(), m = S.clone().add(W).multiplyScalar(0.5);
+        f.x *= 0.4; f.normalize();
+        sk.armIK(P, sd, S, W, E.clone().sub(m).normalize(), f.clone().cross(palm).multiplyScalar(sd === 'L' ? 1 : -1), handOpenQ(sd, palm, f));
+        continue;
+      }
       gripTo(sk, P, sd, c.clone().add(V3(sx * gx, 0, 0)), V3(-sx, 0, 0), am === 'bar' ? V3(0, -0.3, 1) : V3(-sx * 0.2, -1, 0.2), V3(sx * 0.8, -0.4, -0.5));
     }
   }
@@ -550,6 +571,7 @@ function prone(sk, cfg, s) {
   for (const sd of ['L', 'R']) legByAngles(sk, P, sd, -tilt * 180 / Math.PI, kn, -lerp(12, 4, s));
   for (const sd of ['L', 'R']) {
     const sx = sxOf(sd);
+    if (B.grab) { const G = B.grab; gripTo(sk, P, sd, V3(sx * G.h[0], G.h[1], G.h[2]), V3(...G.ax), V3(-sx, 0, 0), V3(sx * G.e[0], G.e[1], G.e[2])); continue; }
     gripTo(sk, P, sd, V3(sx * 0.24, B.padY - 0.02, B.handZ ?? 0.66), V3(0, -1, 0), V3(-sx, 0, 0), V3(sx * 0.6, 0.3, -1));
   }
   const load = { mass: 0, fband: [], dyn: {} };

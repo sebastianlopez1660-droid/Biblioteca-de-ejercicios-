@@ -322,7 +322,7 @@ export function curlBench(o = {}) {
   const pad = box(0.36, 0.08, 1.22, padMat(), 0.03); pad.position.set(0, padY - 0.04, 0.25); g.add(pad);
   for (const z of [-0.25, 0.75]) { const lg = box(0.08, padY - 0.08, 0.08, fr); lg.position.set(0, (padY - 0.08) / 2, z); g.add(lg); const ft = box(0.55, 0.04, 0.09, fr); ft.position.set(0, 0.02, z); g.add(ft); }
   const beam = box(0.06, 0.06, 1.0, fr); beam.position.set(0, padY - 0.11, 0.25); g.add(beam);
-  for (const s of [1, -1]) { const h = vcyl(0.016, 0.16, M.rubber()); h.position.set(s * 0.24, padY - 0.02, 0.66); g.add(h); const arm = box(0.03, 0.03, 0.14, fr); arm.position.set(s * 0.21, padY - 0.10, 0.66); g.add(arm); }
+  for (const s of [1, -1]) { const h = vcyl(0.016, 0.16, M.rubber()); const q = o.grab ?? [0.24, padY - 0.02, 0.66]; h.position.set(s * q[0], q[1], q[2]); if (o.tilt) h.rotation.x = o.tilt; g.add(h); const arm = o.grab ? box(q[0] + 0.015, 0.03, 0.05, fr) : box(0.03, 0.03, 0.14, fr); arm.position.set(s * (o.grab ? (q[0] + 0.015) / 2 : 0.21), o.grab ? q[1] - 0.085 : padY - 0.10, q[2]); g.add(arm); }
   const post = box(0.07, padY - 0.1, 0.07, fr); post.position.set(0.30, (padY - 0.1) / 2, -0.44); g.add(post);
   return shadowAll(g);
 }

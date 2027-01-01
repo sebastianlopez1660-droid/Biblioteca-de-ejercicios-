@@ -356,3 +356,43 @@ const flow = (c) => { const d = EXERCISES[c], f = d.cfg.free, K = f.keys, sm = (
     if (Array.isArray(v[0])) o[k] = v[0].map((_, j) => v.reduce((m, q, i) => m + q[j] * w[i], 0)); else if (typeof v[0] === 'number') o[k] = v.reduce((m, q, i) => m + q * w[i], 0); } return o; };
   EXERCISES[c] = { ...d, cfg: { ...d.cfg, free: { ...f, fn, _norm: false, _fixed: false, _thumb: undefined, _gts: undefined } } }; };
 for (const c of ['TS-TRA-004', 'TS-VER-004', 'TS-ANT-006']) flow(c);
+// Reels del 1-ene: musculo principal a la vista
+for (const c of ['TI-HIP-008', 'TI-PUE-009']) verPrincipal(c, { f34: { az: -46, el: 4 }, side: { az: -74, el: 4 }, front: { az: -46, el: 4 } }, GL);
+verPrincipal('TS-HOR-008', { f34: { az: -138, el: 10 }, side: { az: -105, el: 6 } }, {});
+for (const c of ['TI-HIP-008', 'TI-PUE-009']) { const d = EXERCISES[c]; EXERCISES[c] = { ...d, cfg: { ...d.cfg, free: { ...d.cfg.free, dbY: 0.04, dbZ: 0.118 } } }; } // mancuerna apoyada en la cadera, ni flotando ni hundida
+verPrincipal('TI-PAT-003', { f34: { az: -125, el: 22 }, side: { az: -98, el: 16 } }, GL);
+verPrincipal('TS-EMP-011', { side: { az: -52, el: 4 } }, {});
+// ---- correcciones de Sebastian (31-dic, 11:14 p. m.) ----
+{ // fondos en paralelas: el codo queda encima de la mano (no detrás) y el cuerpo baja adelantándose un poco
+  const d = EXERCISES['TS-EMP-011'], [a, b] = d.cfg.free.keys;
+  EXERCISES['TS-EMP-011'] = { ...d, cfg: { ...d.cfg, free: { ...d.cfg.free, _norm: false, keys: [
+    { ...a, P: [0, 1.275, -0.06], rot: [14, 0, 0], eL: [0.9, 0, -1], eR: [-0.9, 0, -1] },
+    { ...b, P: [0, 1.145, -0.03], rot: [40, 0, 0], eL: [0.35, 0.8, -1], eR: [-0.35, 0.8, -1] }] } } }; }
+{ // giro ruso: el balón pasa por encima de los muslos y no los toca
+  const N = 8, D = Math.PI / 180, keys = Array.from({ length: N + 1 }, (_, i) => { const u = i / N, sd = 1 - 2 * u, q = sd * Math.PI / 2, a = sd * 62 * D, s = Math.sin(a), c = Math.cos(a);
+    const b = [0.36 * Math.sin(q), 0.52 + 0.08 * Math.cos(q), -0.02 + 0.15 * Math.cos(q)], W = 0.122, K = 0.075;
+    const w = (sx) => [b[0] + sx * W * c - K * s, b[1] + 0.01, b[2] - sx * W * s - K * c];
+    return { u, ease: 'lin', P: [0, 0.13, -0.10], rot: [-36, 0, 0], sp: [6, sd * 66, 0], nk: [12, sd * 8], L: [0.13, 0.08, 0.60, 0, 8], R: [-0.13, 0.08, 0.60, 0, -8], kL: [0.2, 1, 0.3], kR: [-0.2, 1, 0.3],
+      bp: b, hL: w(1), hR: w(-1), eL: [0.7, -1, 0], eR: [-0.7, -1, 0], pL: [-c, 0, s, s, 0.55, c], pR: [c, 0, -s, s, 0.55, c] }; });
+  const d = EXERCISES['CO-ROT-001']; EXERCISES['CO-ROT-001'] = { ...d, cfg: { ...d.cfg, free: { ...d.cfg.free, _norm: false, keys } } }; }
+{ // curl femoral tumbado: antebrazos al lado del banco, muñeca recta y asas delante
+  const d = EXERCISES['TI-CFE-001'], G = { h: [0.25, 0.56, 0.80], ax: [0, 1, 0.2], e: [0.5, -1, -0.2] };
+  EXERCISES['TI-CFE-001'] = { ...d, cfg: { ...d.cfg, fist: true, free: { ...d.cfg.free, grab: G }, items: [{ kind: 'curlBench', padY: 0.62, grab: G.h, tilt: 0.2 }] } }; }
+{ // remo Gironda: agarre neutro (palmas enfrentadas, pulgares arriba), tirón hasta el ombligo y rodillas semiflexionadas
+  const d = EXERCISES['TS-HOR-008'], f = d.cfg.free, C = 0xb9bec4;
+  const leg = { L: [0.13, 0.40, 0.775, -72, 6], R: [-0.13, 0.40, 0.775, -72, -6], kL: [0.12, 1, 0.2], kR: [-0.12, 1, 0.2] };
+  const g = { pL: [-1, 0, 0, 0, 1, -0.1], pR: [1, 0, 0, 0, 1, -0.1] };
+  EXERCISES['TS-HOR-008'] = { ...d, cfg: { ...d.cfg, fist: true, free: { ...f, _norm: false, _thumb: undefined, _fixed: false, gripFix: false, thumb: { L: 1, R: 1 },
+    rods: [{ from: [0, 0.70, 1.45], to: 'K:ap', r: 0.006, color: C }, { from: 'K:ap', to: 'hL', r: 0.008, color: 0x2a2d31 }, { from: 'K:ap', to: 'hR', r: 0.008, color: 0x2a2d31 }],
+    keys: [
+      { u: 0, P: [0, 0.48, -0.05], rot: [12, 0, 0], nk: [-4, 0], ...leg, ...g, hL: [0.055, 0.71, 0.57], hR: [-0.055, 0.71, 0.57], ap: [0, 0.70, 0.70], eL: [0.4, -1, 0], eR: [-0.4, -1, 0] },
+      { u: 1, P: [0, 0.48, -0.05], rot: [-3, 0, 0], sp: [-6, 0, 0], nk: [4, 0], ...leg, ...g, hL: [0.055, 0.70, 0.14], hR: [-0.055, 0.70, 0.14], ap: [0, 0.69, 0.28], eL: [0.25, -0.3, -1], eR: [-0.25, -0.3, -1] }] },
+    items: [{ kind: 'box', h: 0.38, w: 0.36, d: 0.90, z: 0.10 }, { kind: 'box', h: 0.66, w: 0.17, d: 0.05, x: 0.15, z: 0.90 }, { kind: 'box', h: 0.66, w: 0.17, d: 0.05, x: -0.15, z: 0.90 }, { kind: 'post', h: 0.78, z: 1.48 }] } }; }
+{ // puente con peso: manos a los lados de la mancuerna y codos pegados al cuerpo, cerca del suelo
+  for (const [c, e] of [['TI-PUE-009', [0.35, -1, -0.1]], ['TI-HIP-008', [0.45, -1, 0]]]) { const d = EXERCISES[c];
+  EXERCISES[c] = { ...d, cfg: { ...d.cfg, hands: ['open', 'open'], free: { ...d.cfg.free, ...(c === 'TI-PUE-009' ? { rise: 0.045 } : {}), dbSide: { x: 0.155, y: 0.015, z: c === 'TI-PUE-009' ? 0.02 : 0.05, e, ...(c === 'TI-PUE-009' ? { S: [0.185, 0.085, -0.085], E: [0.262, 0.053, 0.18], lift: 0.055 } : {}) } } } }; } }
+// textos de los cinco acordes con la técnica corregida
+{ const cambia = (c, pares) => { const d = EXERCISES[c]; let t = JSON.stringify(d.captions); for (const [a, b] of pares) { if (!t.includes(a)) throw new Error(c + ': ' + a); t = t.split(a).join(b); } EXERCISES[c] = { ...d, captions: JSON.parse(t) }; };
+  cambia('TS-EMP-011', [['Codos hacia atrás, sin abrirlos', 'Codos sobre las manos, sin irse atrás'], ['Baja hasta que los hombros queden a la altura de los codos', 'Baja hasta doblar los codos cerca de 90°']]);
+  cambia('TS-HOR-008', [['Tira del agarre hacia el abdomen', 'Tira del agarre hacia el ombligo'], ['Agarre al abdomen', 'Agarre al ombligo']]);
+  cambia('CO-ROT-001', [['llevando el balón junto a la cadera', 'con el balón por encima de las piernas']]); }
