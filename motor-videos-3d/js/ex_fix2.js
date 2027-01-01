@@ -328,3 +328,31 @@ for (const c of PRONO) { const d = EXERCISES[c], f = d.cfg.free; if (!f) { conso
   const d = EXERCISES['TS-VER-004'], f = d.cfg.free, [a, b] = f.keys, J = EXERCISES['TS-TRA-004'].cfg.free.keys, W = (k, x) => ({ ...k, hL: [x, k.hL[1], k.hL[2]], hR: [-x, k.hR[1], k.hR[2]], shr: k.shr, shz: k.shz });
   EXERCISES['TS-VER-004'] = { ...d, cfg: { ...d.cfg, free: { ...f, thumb: undefined, keys: J.map((k) => W(k, 0.48)), _norm: false } } }; }
 { const d = EXERCISES['TS-VER-004'], r = d.captions.reps; EXERCISES['TS-VER-004'] = { ...d, captions: { ...d.captions, intro: 'Sentado con los muslos fijos y agarre prono ancho en la barra', reps: [['Tira de la barra hasta la clavícula', r[0][1]], ...r.slice(1)] } }; }
+{ // movilidad con bastón (Sebastian, 31-dic: parecía una luxación): brazos estirados en un arco alrededor del hombro, sin pasar el bastón hasta abajo por detrás
+  const D = Math.PI / 180;
+  const arc = (c, { X, a0, a1, R = 0.637 }, o) => { const d = EXERCISES[c], f = d.cfg.free, k0 = f.keys[0];
+    const dx = X - 0.185, r = Math.sqrt(R ** 2 - dx * dx);
+    // giro rígido alrededor del hombro: distancia y codo constantes, sin temblor
+    const fn = (u) => { const a = (a0 + (a1 - a0) * u) * D, y = 1.4044 - r * Math.cos(a), z = -0.0232 + r * Math.sin(a), p = [0, -Math.sin(a), -Math.cos(a)];
+      return { hL: [X, y, z], hR: [-X, y, z], eL: [0.8, 0.6 * p[1], 0.6 * p[2]], eR: [-0.8, 0.6 * p[1], 0.6 * p[2]], pL: [...p, 1, 0, 0], pR: [...p, -1, 0, 0], shr: 0, shz: 0 }; };
+    EXERCISES[c] = { ...d, ...o, cfg: { ...d.cfg, free: { ...f, fn, keys: [{ ...k0, ...fn(0), u: 0 }, { ...k0, ...fn(1), u: 1 }], gripFix: false, gripLerp: false, _norm: false, _fixed: false, _thumb: undefined, _gts: undefined } } }; };
+  arc('TS-MHO-002', { X: 0.5, a0: 22, a1: 192 });
+  arc('MO-ESC-006', { X: 0.42, a0: 18, a1: 178, R: 0.643 });
+}
+{ const ph = { phaseNames: { BAJADA: 'ELEVACIÓN', SUBIDA: 'BAJADA', ARRIBA: 'BASTÓN DELANTE' }, holdLabel: 'BASTÓN ARRIBA' }, orb = (d, a) => ({ ...d.captions.orbit && {}, orbit: [a, 'Movilidad: zona que trabaja', 'Vuelve al frente despacio'] });
+  let d = EXERCISES['TS-MHO-002'];
+  EXERCISES['TS-MHO-002'] = { ...d, ...ph, captions: { ...d.captions, intro: 'De pie, bastón delante de los muslos con agarre prono muy abierto', reps: [
+    ['Eleva el bastón con los brazos estirados', 'Baja al frente por el mismo camino'],
+    ['Arriba, llévalo apenas detrás de la cabeza', 'Sin forzar: para donde el hombro llegue cómodo'],
+    ['Movimiento lento y sin dolor', 'Abdomen firme: la espalda no se arquea']], ...orb(d, 'Bastón arriba') } };
+  d = EXERCISES['MO-ESC-006'];
+  EXERCISES['MO-ESC-006'] = { ...d, ...ph, captions: { ...d.captions, intro: 'De pie, bastón delante de los muslos con agarre prono abierto', ...orb(d, 'Bastón arriba') } };
+  verPrincipal('MO-ESC-006', POST); }
+for (const c of ['TS-MHO-002', 'MO-ESC-006']) EXERCISES[c].frame = { dist: 5.1, ty: 1.28, tz: 0.12, distLow: 4.9, tyLow: 1.25 };
+// recorrido continuo por varias claves: sin la parada que hacía la interpolación al llegar a cada clave intermedia
+const flow = (c) => { const d = EXERCISES[c], f = d.cfg.free, K = f.keys, sm = (x) => x * x * (3 - 2 * x), T = K.map((k) => sm(k.u));
+  const L = (t) => T.map((a, i) => T.reduce((m, b, j) => (j === i ? m : m * (t - b) / (a - b)), 1));
+  const fn = (s) => { const w = L(sm(s)), o = {}; for (const k of Object.keys(K[0])) { const v = K.map((q) => q[k] ?? K[0][k]); if (k === 'u') continue;
+    if (Array.isArray(v[0])) o[k] = v[0].map((_, j) => v.reduce((m, q, i) => m + q[j] * w[i], 0)); else if (typeof v[0] === 'number') o[k] = v.reduce((m, q, i) => m + q * w[i], 0); } return o; };
+  EXERCISES[c] = { ...d, cfg: { ...d.cfg, free: { ...f, fn, _norm: false, _fixed: false, _thumb: undefined, _gts: undefined } } }; };
+for (const c of ['TS-TRA-004', 'TS-VER-004', 'TS-ANT-006']) flow(c);
